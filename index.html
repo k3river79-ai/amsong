@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3f99">
+<title>마가복음 암송 일기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#dcefff,#0e1a33);--panel:light-dark(#ffffff,#172748);--ink:light-dark(#13234a,#eaf2ff);
+--soft:light-dark(#5a6a8c,#a9b8d6);--line:light-dark(#c7dcf2,#2a3d66);--star:#ffc22e;--navy:light-dark(#1f3f99,#7fa6ff);
+--chip:light-dark(#eef6ff,#1f325a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;margin:0;line-height:1.1}
+.wrap{max-width:1080px;margin:0 auto;padding:16px max(4vw,14px) 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+header h1{font-size:clamp(26px,6vw,38px)}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:16px;margin:0 0 16px;border:1px solid var(--line);position:sticky;top:6px;z-index:5}
+.tabs button{flex:1;border:0;background:none;color:var(--soft);font:17px Jua,sans-serif;min-height:44px;border-radius:12px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 6px 0 var(--line)}
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.kids{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.kid{border:2px solid var(--c);background:none;color:var(--ink);border-radius:999px;padding:6px 16px;min-height:44px;font:17px Jua,sans-serif;cursor:pointer}
+.kid[aria-pressed=true]{background:var(--c);color:#fff}
+select,input,textarea{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+.verse{margin:14px 0 6px;font:800 clamp(22px,5.4vw,30px)/1.35 Nunito,sans-serif}
+.verse .w{cursor:pointer;border-radius:6px}
+.verse .h{color:transparent;background:var(--chip);box-shadow:inset 0 -3px 0 var(--line)}
+.ref{font:20px Jua,sans-serif;color:var(--navy)}
+.mean{color:var(--soft);margin:4px 0 0}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.btn{border:0;border-radius:14px;min-height:44px;padding:8px 16px;font:17px Jua,sans-serif;cursor:pointer;background:var(--chip);color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
+.btn.on{background:var(--ink);color:var(--panel)}
+.btn.main{background:var(--navy);color:#fff}
+.btn.danger{background:#e2513b;color:#fff}
+.btn:disabled{opacity:.5}
+.rec{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:2px dashed var(--line)}
+.mic{width:88px;height:88px;border-radius:50%;border:0;background:#ff5a4e;color:#fff;cursor:pointer;flex:none;box-shadow:0 5px 0 #c4372d;display:grid;place-items:center}
+.mic.live{animation:pulse 1.1s infinite;background:#e2513b}
+.mic.live .ico{display:none}.mic .stop{display:none;width:30px;height:30px;background:#fff;border-radius:6px}.mic.live .stop{display:block}
+@keyframes pulse{50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){.mic.live{animation:none}}
+.mic svg{width:38px;height:38px}
+.timer{font:28px Jua,sans-serif;font-variant-numeric:tabular-nums}
+.hint{font-size:14px;color:var(--soft)}
+audio{width:100%;height:44px}
+.status{display:flex;gap:6px;flex-wrap:wrap}
+.status .btn[aria-pressed=true]{background:var(--star);color:#3b2a00}
+.row{display:grid;gap:10px;margin-top:12px}
+.note{background:#fff4cf;color:#4a3800;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:15px}
+.note:empty{display:none}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-h h2{font-size:26px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .dow{font-size:13px;color:var(--soft)}
+.day{aspect-ratio:1/1.05;border:0;border-radius:12px;background:var(--chip);color:var(--ink);font:15px Jua,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:4px 0;position:relative}
+.day.out{visibility:hidden}
+.day.today{box-shadow:inset 0 0 0 2px var(--navy)}
+.day[aria-pressed=true]{background:var(--navy);color:#fff}
+.dots{display:flex;gap:3px;margin-top:auto;margin-bottom:4px;flex-wrap:wrap;justify-content:center}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.day .st{position:absolute;top:1px;right:2px;width:16px;height:16px}
+.list{display:grid;gap:10px;margin-top:14px}
+.item{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:10px 12px;display:grid;gap:6px}
+.item b{font:17px Jua,sans-serif}
+.tag{font-size:13px;padding:2px 9px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.tag.pass{background:var(--star);color:#3b2a00}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:12px 14px}
+.stat .n{font:clamp(26px,6vw,34px) Jua,sans-serif}
+.bar{height:10px;background:var(--chip);border-radius:9px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--c)}
+.vl{display:grid;gap:8px}
+.vrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.vrow .t{flex:1}
+.vrow small{display:block;color:var(--soft);font-family:Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticks{display:flex;gap:3px;flex:none}
+.ticks i{width:12px;height:12px;border-radius:50%;border:2px solid var(--c)}
+.ticks i.ok{background:var(--c)}
+.sw{display:flex;gap:6px}
+.sw button{width:32px;height:32px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+[hidden]{display:none!important}
+.sec{margin-top:22px}
+.sec h3{font-size:22px;margin-bottom:10px}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vscroll{max-height:420px;overflow-y:auto;padding-right:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="icon-192.png" width="52" height="52" alt="" style="border-radius:12px">
+  <div><h1>마가복음 암송 일기</h1><div class="hint">Gospel of Mark (NIV) · 녹음 &amp; 스티커 달력</div></div>
+</header>
+<p class="note" id="note"></p>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="today" aria-selected="true">오늘 암송</button>
+  <button role="tab" data-tab="cal" aria-selected="false">달력</button>
+  <button role="tab" data-tab="set" aria-selected="false">구절·설정</button>
+</nav>
+
+<section id="tab-today" class="grid two">
+  <div class="card">
+    <div class="kids" id="kidPick"></div>
+    <select id="versePick" aria-label="구절 선택"></select>
+    <div class="flex" style="margin-top:8px"><button class="btn" id="prevV">‹ 이전 구절</button><button class="btn" id="nextV">다음 구절 ›</button></div>
+    <div class="ref" id="vRef" style="margin-top:14px"></div>
+    <div class="verse" id="vText"></div>
+    <p class="mean" id="vMean"></p>
+    <div class="modes">
+      <button class="btn on" data-mode="full">전체 보기</button>
+      <button class="btn" data-mode="first">첫 글자만</button>
+      <button class="btn" data-mode="hide">모두 가리기</button>
+      <button class="btn" id="listen">🔊 듣기</button>
+    </div>
+    <p class="hint">단어를 누르면 하나씩 가리거나 다시 보여요.</p>
+    <div class="rec">
+      <button class="mic" id="micBtn" aria-label="녹음 시작"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 17v4M8 21h8" stroke="currentColor" stroke-width="2"/></svg><span class="stop"></span></button>
+      <div style="flex:1;min-width:170px">
+        <div id="recLabel" style="font:19px Jua,sans-serif">눌러서 녹음하기</div>
+        <div class="timer" id="timer" hidden>0:00</div>
+        <div class="hint" id="recHint">처음 한 번은 "마이크 허용"을 눌러 주세요.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:24px">기록 남기기</h2>
+    <div class="row"><p class="hint" id="noAudio">녹음을 하면 여기서 들어볼 수 있어요. 녹음 없이 기록만 남겨도 돼요.</p><audio id="pAudio" controls hidden></audio></div>
+    <div class="row">
+      <div class="hint">오늘 암송은 어땠나요?</div>
+      <div class="status" id="statusPick">
+        <button class="btn" data-s="practice" aria-pressed="true">연습했어요</button>
+        <button class="btn" data-s="almost" aria-pressed="false">거의 외웠어요</button>
+        <button class="btn" data-s="pass" aria-pressed="false">⭐ 다 외웠어요</button>
+      </div>
+      <input type="date" id="recDate" aria-label="날짜">
+      <textarea id="memo" placeholder="메모 (예: 'possible' 발음 연습 필요)"></textarea>
+      <button class="btn main" id="saveBtn">기록 저장하기</button>
+      <div class="hint" id="saveMsg" aria-live="polite"></div>
+      <label class="hint" style="cursor:pointer;text-decoration:underline">녹음 파일을 따로 올리려면 여기를 누르세요<input type="file" id="fileIn" accept="audio/*" hidden></label>
+    </div>
+  </div>
+</section>
+
+<section id="tab-cal" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="grid two">
+    <div class="card">
+      <div class="cal-h"><button class="btn" id="prevM" aria-label="이전 달">‹</button><h2 id="mTitle"></h2><button class="btn" id="nextM" aria-label="다음 달">›</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="flex hint" id="legend" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2 id="dTitle" style="font-size:24px"></h2>
+      <div class="list" id="dayList"></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-set" hidden>
+  <div class="grid two">
+    <div class="card">
+      <h3 style="font-size:24px">함께 외우는 사람</h3>
+      <div id="kidList" class="vl" style="margin-top:10px"></div>
+      <div class="flex" style="margin-top:10px"><input id="newKid" placeholder="이름" style="flex:1"><button class="btn main" id="addKid">추가</button></div>
+      <div class="sec"><h3>진행 상황</h3><div id="progress" class="vl"></div></div>
+      <div class="sec">
+        <h3>백업</h3>
+        <p class="hint">기록과 녹음은 이 휴대폰에만 저장돼요. 한 달에 한 번쯤 백업 파일을 저장해 두세요. 휴대폰을 바꾸면 그 파일로 되살릴 수 있어요.</p>
+        <div class="flex"><button class="btn main" id="exportBtn">백업 파일 저장</button><label class="btn">백업·구절 파일 불러오기<input type="file" id="importIn" accept=".json,application/json" hidden></label></div>
+        <div class="hint" id="backupMsg" aria-live="polite" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:24px">암송 구절</h3>
+      <p class="hint">구절 파일(.json)은 왼쪽 "백업 불러오기"로 넣어요. 한 구절씩은 아래에서 추가하세요.</p>
+      <div id="verseList" class="vl vscroll"></div>
+      <div class="sec">
+        <h3 id="vfTitle">구절 추가</h3>
+        <div class="row">
+          <input id="fRef" placeholder="장:절 (예: Mark 5:1)">
+          <textarea id="fText" placeholder="영어 본문"></textarea>
+          <input id="fMean" placeholder="뜻 (한국어, 선택)">
+          <div class="flex"><button class="btn main" id="fSave">구절 저장</button><button class="btn" id="fCancel" hidden>취소</button><button class="btn danger" id="fDel" hidden>삭제</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const TODAY=ymd(new Date());
+const COLORS=['#ff7a59','#8a6cff','#2bb3a3','#f2a20c','#e2558f','#3a86ff'];
+const SLABEL={practice:'연습',almost:'거의 외움',pass:'⭐ 통과'};
+const STAR='<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 6.2 6.8 1-4.9 4.7 1.2 6.7L12 17.4 5.9 20.6l1.2-6.7L2.2 9.2l6.8-1z" fill="#ffc22e" stroke="#b07a00" stroke-width="1.2"/></svg>';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const note=t=>{$('#note').textContent=t||''};
+
+/* ---------- storage (IndexedDB) ---------- */
+let idb=null;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('amsong',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out instanceof IDBRequest?out.result:undefined);t.onerror=()=>rej(t.error)})}
+const kvGet=k=>tx('kv','readonly',s=>s.get(k));
+const kvSet=(k,v)=>tx('kv','readwrite',s=>{s.put(v,k)});
+const recAll=()=>tx('recs','readonly',s=>s.getAll());
+const recPut=r=>tx('recs','readwrite',s=>{s.put(r)});
+const recDel=id=>tx('recs','readwrite',s=>{s.delete(id)});
+
+let cfg={kids:[],verses:[]}, recs=[];
+const st={kid:null,verse:null,mode:'full',hidden:new Set(),month:TODAY.slice(0,7),sel:TODAY,status:'practice',editV:null,delArm:null};
+let pending=null, mr=null, chunks=[], tick=null, t0=0, urls=new Map();
+const kidById=id=>cfg.kids.find(k=>k.id===id);
+const verseById=id=>cfg.verses.find(v=>v.id===id);
+const saveCfg=()=>{kvSet('cfg',JSON.parse(JSON.stringify(cfg))).catch(()=>note('설정을 저장하지 못했어요.'));render()};
+const audioURL=r=>{if(!r.audio)return null;if(!urls.has(r.id))urls.set(r.id,URL.createObjectURL(r.audio));return urls.get(r.id)};
+
+/* ---------- tabs ---------- */
+$$('.tabs button').forEach(b=>b.onclick=()=>{
+  $$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['today','cal','set'].forEach(t=>$('#tab-'+t).hidden=t!==b.dataset.tab);
+  render();window.scrollTo(0,0);
+});
+
+/* ---------- today ---------- */
+function renderToday(){
+  if(!kidById(st.kid)) st.kid=cfg.kids[0]?.id||null;
+  if(!verseById(st.verse)) st.verse=cfg.verses[0]?.id||null;
+  $('#kidPick').innerHTML=cfg.kids.length?cfg.kids.map(k=>`<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id===st.kid}">${esc(k.name)}</button>`).join(''):'<span class="hint">"구절·설정" 탭에서 이름을 먼저 추가해 주세요.</span>';
+  const passed=new Set(recs.filter(r=>r.kid===st.kid&&r.status==='pass').map(r=>r.verse));
+  if(!cfg.verses.length){$('#versePick').innerHTML='<option>구절이 아직 없어요</option>';$('#vRef').textContent='';$('#vText').innerHTML='<span style="font-size:18px;font-weight:600">"구절·설정" 탭 → "백업·구절 파일 불러오기"로 구절 파일을 넣어 주세요.</span>';$('#vMean').textContent='';return}
+  $('#versePick').innerHTML=cfg.verses.map(v=>`<option value="${esc(v.id)}"${v.id===st.verse?' selected':''}>${passed.has(v.id)?'⭐ ':''}${esc(v.ref)}</option>`).join('');
+  const v=verseById(st.verse);
+  $('#vRef').textContent=v?v.ref:'';
+  $('#vMean').textContent=v?.mean||'';
+  const words=(v?.text||'').split(/\s+/).filter(Boolean);
+  $('#vText').innerHTML=words.map((w,i)=>{
+    let show=esc(w),hid=false;
+    if(st.mode==='first'&&!st.hidden.has(i)) show=esc(w.replace(/([A-Za-z])([A-Za-z’'\-]*)/,(m,a,b)=>a+b.replace(/[A-Za-z]/g,'_')));
+    if(st.mode==='hide'?!st.hidden.has(i):(st.mode==='full'&&st.hidden.has(i))) hid=true;
+    return `<span class="w${hid?' h':''}" data-i="${i}">${show}</span>`;
+  }).join(' ');
+  $$('.modes [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===st.mode));
+  $$('#statusPick .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.status));
+  if(!$('#recDate').value)$('#recDate').value=TODAY;
+}
+function remember(){kvSet('pick',{kid:st.kid,verse:st.verse}).catch(()=>{})}
+function moveVerse(n){const i=cfg.verses.findIndex(v=>v.id===st.verse);const j=Math.min(cfg.verses.length-1,Math.max(0,i+n));st.verse=cfg.verses[j]?.id;st.hidden.clear();remember();renderToday()}
+$('#prevV').onclick=()=>moveVerse(-1);$('#nextV').onclick=()=>moveVerse(1);
+$('#kidPick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;st.kid=b.dataset.k;remember();renderToday()};
+$('#versePick').onchange=e=>{st.verse=e.target.value;st.hidden.clear();remember();renderToday()};
+$('#vText').onclick=e=>{const w=e.target.closest('[data-i]');if(!w)return;const i=+w.dataset.i;st.hidden.has(i)?st.hidden.delete(i):st.hidden.add(i);renderToday()};
+$$('.modes [data-mode]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode;st.hidden.clear();renderToday()});
+$('#statusPick').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;st.status=b.dataset.s;renderToday()};
+$('#listen').onclick=()=>{
+  const v=verseById(st.verse);if(!v||!window.speechSynthesis)return note('이 휴대폰에서는 듣기 기능을 쓸 수 없어요.');
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(v.text);u.lang='en-US';u.rate=.85;
+  const voice=speechSynthesis.getVoices().find(x=>/^en(-|_)US/i.test(x.lang));if(voice)u.voice=voice;speechSynthesis.speak(u);
+};
+
+/* ---------- recording ---------- */
+function setPending(blob){
+  if(pending?.url)URL.revokeObjectURL(pending.url);
+  pending={blob,url:URL.createObjectURL(blob)};
+  const a=$('#pAudio');a.src=pending.url;a.hidden=false;$('#noAudio').textContent='녹음 완료! 들어보고 "기록 저장하기"를 누르세요. (다시 녹음해도 돼요)';
+}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+pad(s%60)}
+$('#micBtn').onclick=async()=>{
+  if(mr&&mr.state==='recording'){mr.stop();return}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('#recHint').textContent='이 브라우저에서는 녹음이 안 돼요. 크롬으로 열어 주세요.';return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+    mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});chunks=[];
+    mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(tick);$('#timer').hidden=true;$('#micBtn').classList.remove('live');$('#micBtn').setAttribute('aria-label','녹음 시작');$('#recLabel').textContent='다시 녹음하기';setPending(new Blob(chunks,{type:mr.mimeType||mime||'audio/webm'}))};
+    mr.start();t0=Date.now();$('#timer').textContent='0:00';$('#timer').hidden=false;tick=setInterval(()=>$('#timer').textContent=fmt(Date.now()-t0),250);
+    $('#micBtn').classList.add('live');$('#micBtn').setAttribute('aria-label','녹음 멈추기');$('#recLabel').textContent='녹음 중… 다 하면 버튼을 다시 눌러요';$('#recHint').textContent='';
+  }catch(err){$('#recHint').textContent='마이크를 쓸 수 없어요. 주소창 옆 자물쇠(또는 ⋮ → 설정 → 사이트 설정 → 마이크)에서 "허용"으로 바꿔 주세요.'}
+};
+$('#fileIn').onchange=e=>{const f=e.target.files[0];if(f)setPending(f);e.target.value=''};
+
+$('#saveBtn').onclick=async()=>{
+  const msg=$('#saveMsg');
+  if(!st.kid||!st.verse){msg.textContent='이름과 구절을 먼저 골라 주세요.';return}
+  const v=verseById(st.verse),k=kidById(st.kid);
+  const r={id:uid(),kid:st.kid,verse:st.verse,ref:v.ref,status:st.status,date:$('#recDate').value||TODAY,memo:$('#memo').value.trim(),audio:pending?pending.blob:null,ts:Date.now()};
+  try{
+    await recPut(r);recs.push(r);
+    msg.textContent=st.status==='pass'?`⭐ ${k.name} — ${v.ref} 통과! 달력에 별이 붙었어요.`:`${k.name}의 기록을 저장했어요.`;
+    $('#memo').value='';pending=null;$('#pAudio').hidden=true;$('#pAudio').removeAttribute('src');$('#noAudio').textContent='녹음을 하면 여기서 들어볼 수 있어요. 녹음 없이 기록만 남겨도 돼요.';$('#recLabel').textContent='눌러서 녹음하기';
+    render();
+  }catch(e){msg.textContent='저장하지 못했어요. 휴대폰 저장 공간을 확인해 주세요.'}
+};
+
+/* ---------- calendar ---------- */
+function streak(kid){const days=new Set(recs.filter(r=>r.kid===kid).map(r=>r.date));const d=new Date();if(!days.has(ymd(d)))d.setDate(d.getDate()-1);let n=0;while(days.has(ymd(d))){n++;d.setDate(d.getDate()-1)}return n}
+const passCount=kid=>new Set(recs.filter(r=>r.kid===kid&&r.status==='pass').map(r=>r.verse)).size;
+function renderCal(){
+  const tot=cfg.verses.length||1;
+  $('#stats').innerHTML=cfg.kids.map(k=>{const p=passCount(k.id);return `<div class="stat" style="--c:${esc(k.color)}"><b style="font:18px Jua,sans-serif">${esc(k.name)}</b><div class="n">${streak(k.id)}일 연속</div><div class="hint">외운 구절 ${p} / ${cfg.verses.length}</div><div class="bar"><i style="width:${Math.round(p/tot*100)}%"></i></div></div>`}).join('');
+  const [y,m]=st.month.split('-').map(Number);
+  $('#mTitle').textContent=`${y}년 ${m}월`;
+  const first=new Date(y,m-1,1),days=new Date(y,m,0).getDate();
+  const by={};recs.forEach(r=>{(by[r.date]=by[r.date]||[]).push(r)});
+  let h='일월화수목금토'.split('').map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<first.getDay();i++)h+='<div class="day out"></div>';
+  for(let d=1;d<=days;d++){
+    const key=`${y}-${pad(m)}-${pad(d)}`,rs=by[key]||[];
+    const ks=[...new Set(rs.map(r=>r.kid))].map(kidById).filter(Boolean);
+    h+=`<button class="day${key===TODAY?' today':''}" data-d="${key}" aria-pressed="${key===st.sel}">${d}${rs.some(r=>r.status==='pass')?STAR:''}<span class="dots">${ks.map(k=>`<i style="--c:${esc(k.color)}"></i>`).join('')}</span></button>`;
+  }
+  $('#cal').innerHTML=h;
+  $('#legend').innerHTML=cfg.kids.map(k=>`<span class="flex" style="gap:4px"><i style="width:10px;height:10px;border-radius:50%;background:${esc(k.color)};display:inline-block"></i>${esc(k.name)}</span>`).join('')+'<span>⭐ = 다 외운 날</span>';
+  const [,sm,sd]=st.sel.split('-').map(Number);
+  $('#dTitle').textContent=`${sm}월 ${sd}일 기록`;
+  const list=(by[st.sel]||[]).slice().sort((a,b)=>a.ts-b.ts);
+  $('#dayList').innerHTML=list.length?list.map(r=>{const k=kidById(r.kid)||{name:'(지운 이름)',color:'#999'};const u=audioURL(r);return `<div class="item" style="--c:${esc(k.color)}">
+    <div class="flex"><b>${esc(k.name)}</b><span>${esc(r.ref)}</span><span class="tag${r.status==='pass'?' pass':''}">${esc(SLABEL[r.status]||r.status)}</span></div>
+    ${u?`<audio controls preload="none" src="${u}"></audio>`:''}
+    ${r.memo?`<div class="hint">${esc(r.memo)}</div>`:''}
+    <div><button class="btn${st.delArm===r.id?' danger':''}" data-del="${esc(r.id)}" style="min-height:36px;font-size:14px">${st.delArm===r.id?'정말 지울까요? 한 번 더 누르세요':'기록 지우기'}</button></div></div>`}).join(''):'<p class="hint">이 날은 기록이 없어요. "오늘 암송" 탭에서 날짜를 바꾸면 지난 날 기록도 남길 수 있어요.</p>';
+}
+$('#cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;st.sel=b.dataset.d;st.delArm=null;renderCal()};
+$('#prevM').onclick=()=>shiftM(-1);$('#nextM').onclick=()=>shiftM(1);
+function shiftM(n){const [y,m]=st.month.split('-').map(Number);const d=new Date(y,m-1+n,1);st.month=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;renderCal()}
+$('#dayList').onclick=async e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
+  if(st.delArm!==id){st.delArm=id;renderCal();return}
+  st.delArm=null;try{await recDel(id);recs=recs.filter(r=>r.id!==id);if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}render()}catch(err){note('지우지 못했어요.')}
+};
+
+/* ---------- settings ---------- */
+function renderSet(){
+  $('#kidList').innerHTML=cfg.kids.map(k=>`<div class="vrow"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름" style="flex:1"><div class="sw">${COLORS.map(c=>`<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c===k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm==='k'+k.id?' danger':''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm==='k'+k.id?'삭제?':'✕'}</button></div>`).join('')||'<p class="hint">아직 아무도 없어요.</p>';
+  $('#verseList').innerHTML=cfg.verses.map(v=>`<div class="vrow"><div class="t"><b style="font:17px Jua,sans-serif">${esc(v.ref)}</b><small>${esc(v.text)}</small></div><div class="ticks">${cfg.kids.map(k=>`<i style="--c:${esc(k.color)}" class="${recs.some(r=>r.kid===k.id&&r.verse===v.id&&r.status==='pass')?'ok':''}"></i>`).join('')}</div><button class="btn" data-vedit="${esc(v.id)}">고치기</button></div>`).join('');
+  $('#progress').innerHTML=cfg.kids.map(k=>{const p=passCount(k.id),n=recs.filter(r=>r.kid===k.id).length;return `<div class="stat" style="--c:${esc(k.color)}"><b>${esc(k.name)}</b> · 외운 구절 ${p}개 · 총 ${n}번 기록 · ${streak(k.id)}일 연속<div class="bar"><i style="width:${Math.round(p/(cfg.verses.length||1)*100)}%"></i></div></div>`}).join('');
+  const ed=st.editV&&verseById(st.editV);
+  $('#vfTitle').textContent=ed?'구절 고치기':'구절 추가';$('#fCancel').hidden=$('#fDel').hidden=!ed;
+}
+$('#addKid').onclick=()=>{const n=$('#newKid').value.trim();if(!n)return;cfg.kids.push({id:uid(),name:n,color:COLORS[cfg.kids.length%COLORS.length]});$('#newKid').value='';saveCfg()};
+$('#kidList').onchange=e=>{const i=e.target.dataset.kname;if(!i)return;const k=kidById(i),n=e.target.value.trim();if(k&&n&&n!==k.name){k.name=n;saveCfg()}};
+$('#kidList').onclick=e=>{
+  const c=e.target.closest('[data-kc]');if(c){const k=kidById(c.dataset.kc);if(k.color!==c.dataset.c){k.color=c.dataset.c;saveCfg()}return}
+  const d=e.target.closest('[data-kdel]');if(!d)return;const id=d.dataset.kdel;
+  if(st.delArm!=='k'+id){st.delArm='k'+id;renderSet();return}
+  st.delArm=null;cfg.kids=cfg.kids.filter(k=>k.id!==id);saveCfg();
+};
+$('#verseList').onclick=e=>{const b=e.target.closest('[data-vedit]');if(!b)return;const v=verseById(b.dataset.vedit);st.editV=v.id;$('#fRef').value=v.ref;$('#fText').value=v.text;$('#fMean').value=v.mean||'';renderSet();$('#fRef').scrollIntoView({behavior:'smooth',block:'center'})};
+function clearForm(){st.editV=null;st.delArm=null;$('#fRef').value=$('#fText').value=$('#fMean').value='';$('#fDel').textContent='삭제';renderSet()}
+$('#fCancel').onclick=clearForm;
+$('#fSave').onclick=()=>{
+  const ref=$('#fRef').value.trim(),text=$('#fText').value.trim().replace(/\s+/g,' '),mean=$('#fMean').value.trim();
+  if(!ref||!text)return note('장:절과 영어 본문을 넣어 주세요.');note('');
+  const ed=st.editV&&verseById(st.editV);
+  if(ed)Object.assign(ed,{ref,text,mean});else cfg.verses.push({id:uid(),ref,text,mean});
+  clearForm();saveCfg();
+};
+$('#fDel').onclick=()=>{if(st.delArm!=='v'){st.delArm='v';$('#fDel').textContent='정말 삭제? 한 번 더';return}cfg.verses=cfg.verses.filter(v=>v.id!==st.editV);clearForm();saveCfg()};
+
+/* ---------- backup ---------- */
+const toDataURL=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(b)});
+$('#exportBtn').onclick=async()=>{
+  const m=$('#backupMsg');m.textContent='백업 파일 만드는 중…';
+  try{
+    const out={app:'amsong',v:1,cfg,recs:[]};
+    for(const r of recs){out.recs.push({...r,audio:r.audio?await toDataURL(r.audio):null})}
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`암송일기-백업-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();
+    m.textContent='저장했어요. "다운로드" 폴더에 있어요. 카카오톡 나에게 보내기나 구글 드라이브에 올려 두면 안전해요.';
+  }catch(e){m.textContent='백업 파일을 만들지 못했어요.'}
+};
+$('#importIn').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#backupMsg');
+  try{
+    const d=JSON.parse(await f.text());if(d.app!=='amsong')throw 0;
+    if(Array.isArray(d.verses)){const have=new Set(cfg.verses.map(v=>v.ref));let n=0;for(const v of d.verses){if(!have.has(v.ref)){cfg.verses.push(v);n++}}await kvSet('cfg',cfg);m.textContent=`구절 ${n}개를 넣었어요.`;render();if(!d.recs)return}
+    for(const r of d.recs||[]){const blob=r.audio?await (await fetch(r.audio)).blob():null;await recPut({...r,audio:blob})}
+    if(d.cfg&&Array.isArray(d.cfg.kids)){cfg=d.cfg;await kvSet('cfg',cfg)}
+    recs=await recAll();m.textContent=`백업을 불러왔어요. 기록 ${d.recs?.length||0}개`;render();
+  }catch(err){m.textContent='이 파일은 암송 일기 백업 파일이 아니에요.'}
+};
+
+function render(){
+  if(!$('#tab-today').hidden)renderToday();
+  if(!$('#tab-cal').hidden)renderCal();
+  if(!$('#tab-set').hidden)renderSet();
+}
+
+/* ---------- start ---------- */
+(async()=>{
+  try{
+    idb=await openDB();
+    const c=await kvGet('cfg');
+    if(c)cfg=c;else{cfg={kids:[{id:'k1',name:'선호',color:'#ff7a59'},{id:'k3',name:'강미',color:'#8a6cff'},{id:'k4',name:'정호',color:'#2bb3a3'}],verses:[]};await kvSet('cfg',cfg)}
+    const p=await kvGet('pick');if(p){st.kid=p.kid;st.verse=p.verse}
+    recs=await recAll();
+    if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+  }catch(e){note('이 브라우저에서는 저장이 안 돼요. 크롬으로 열어 주세요.')}
+  render();
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

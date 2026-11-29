@@ -1,0 +1,13 @@
+{
+  "name": "마가복음 암송 일기",
+  "short_name": "암송 일기",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dcefff",
+  "theme_color": "#1f3f99",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
