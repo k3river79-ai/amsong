@@ -146,10 +146,21 @@ $('#versePick').onchange = e => { st.verse = e.target.value; st.hidden.clear(); 
 $('#vText').onclick = e => { const w = e.target.closest('[data-i]'); if (!w) return; const i = +w.dataset.i; st.hidden.has(i) ? st.hidden.delete(i) : st.hidden.add(i); renderToday(); };
 $$('.modes [data-mode]').forEach(b => b.onclick = () => { st.mode = b.dataset.mode; st.hidden.clear(); renderToday(); });
 $('#statusPick').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; st.status = b.dataset.s; renderToday(); };
+const inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+let enVoice = null;
+const pickVoice = () => { const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; enVoice = vs.find(x => /^en(-|_)US/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang)) || null; };
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 $('#listen').onclick = () => {
-  const v = verseById(st.verse); if (!v || !window.speechSynthesis) return note('이 휴대폰에서는 듣기 기능을 쓸 수 없어요.');
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(v.text); u.lang = 'en-US'; u.rate = .85;
-  const voice = speechSynthesis.getVoices().find(x => /^en(-|_)US/i.test(x.lang)); if (voice) u.voice = voice; speechSynthesis.speak(u);
+  const v = verseById(st.verse); if (!v) return;
+  if (!window.speechSynthesis) return note(inApp ? '카카오톡 안에서 열면 듣기가 안 돼요. 오른쪽 위 ⋮ → "다른 브라우저로 열기"(크롬)를 눌러 주세요.' : '이 브라우저에서는 듣기가 안 돼요. 크롬으로 열어 주세요.');
+  pickVoice();
+  if (!enVoice && speechSynthesis.getVoices().length) note('휴대폰에 영어 음성이 없어요. 설정 → "텍스트 음성 변환(TTS)"에서 Google 음성 엔진의 영어 음성을 설치해 주세요.');
+  speechSynthesis.cancel(); speechSynthesis.resume();
+  const u = new SpeechSynthesisUtterance(v.text); u.lang = 'en-US'; u.rate = .85; if (enVoice) u.voice = enVoice;
+  let started = false; u.onstart = () => { started = true; };
+  u.onerror = () => note(inApp ? '카카오톡 안에서 열면 듣기가 안 될 수 있어요. ⋮ → "다른 브라우저로 열기"(크롬)를 눌러 주세요.' : '소리를 내지 못했어요. 무음 모드와 미디어 볼륨을 확인해 주세요.');
+  speechSynthesis.speak(u);
+  setTimeout(() => { if (!started && !speechSynthesis.speaking) note(inApp ? '카카오톡 안에서는 듣기가 안 될 수 있어요. ⋮ → "다른 브라우저로 열기"(크롬)를 눌러 주세요.' : '소리가 안 나면 미디어 볼륨을 올리고, 설정 → "텍스트 음성 변환(TTS)"에서 영어 음성을 설치해 주세요.'); }, 2500);
 };
 
 /* ---------- recording ---------- */
