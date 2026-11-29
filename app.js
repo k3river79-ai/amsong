@@ -123,7 +123,7 @@ function renderToday() {
   $('#chapPick').innerHTML = chaps.map(c => { const vs = grp.verses.filter(v => chapOf(v) === c); const done = vs.filter(v => passed.has(v.id)).length; if (!vs.length) return `<option value="${esc(c)}" disabled>${esc(c)}장 (아직 없음)</option>`; return `<option value="${esc(c)}"${c === curCh ? ' selected' : ''}>${c === '기타' ? '기타' : esc(c) + '장'}${done ? ` (⭐${done}/${vs.length})` : ''}</option>`; }).join('');
   $('#versePick').innerHTML = grp.verses.filter(v => chapOf(v) === curCh).map(v => `<option value="${esc(v.id)}"${v.id === st.verse ? ' selected' : ''}>${passed.has(v.id) ? '⭐ ' : ''}${esc(verseLabel(v))}</option>`).join('');
   const v = verseById(st.verse);
-  $('#vRef').textContent = v ? v.ref : ''; $('#vMean').textContent = v?.mean || '';
+  $('#vRef').textContent = v ? v.ref : ''; $('#vMean').textContent = v?.mean || ''; $('#vMean').hidden = !showMean; $('#meanBtn').textContent = showMean ? '한글 뜻 끄기' : '한글 뜻 켜기'; $('#meanBtn').classList.toggle('on', !showMean);
   const words = (v?.text || '').split(/\s+/).filter(Boolean);
   $('#vText').innerHTML = words.map((w, i) => {
     let show = esc(w), hid = false;
@@ -137,6 +137,8 @@ function renderToday() {
 }
 const remember = () => ls.set('pick:' + cur, { kid: st.kid, verse: st.verse });
 function moveVerse(n) { const i = grp.verses.findIndex(v => v.id === st.verse); const j = Math.min(grp.verses.length - 1, Math.max(0, i + n)); st.verse = grp.verses[j]?.id; st.hidden.clear(); remember(); renderToday(); }
+let showMean = ls.get('showMean', true);
+$('#meanBtn').onclick = () => { showMean = !showMean; ls.set('showMean', showMean); renderToday(); };
 $('#prevV').onclick = () => moveVerse(-1); $('#nextV').onclick = () => moveVerse(1);
 $('#kidPick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kid = b.dataset.k; remember(); renderToday(); };
 $('#chapPick').onchange = e => { const v = grp.verses.find(x => chapOf(x) === e.target.value); if (v) { st.verse = v.id; st.hidden.clear(); remember(); renderToday(); } };
