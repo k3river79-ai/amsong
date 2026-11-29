@@ -285,6 +285,17 @@ $('#versesIn').onchange = async e => {
     m.textContent = '파일 읽는 중… (' + f.name + ')';
     let d; try { d = JSON.parse(await f.text()); } catch (e) { m.textContent = '이 파일은 구절 파일이 아니에요. (' + f.name + ')'; return; }
     if (!Array.isArray(d.verses)) { m.textContent = '이 파일에는 구절이 없어요. (' + f.name + ')'; return; }
+    if (d.replace) {
+      // 한 절씩 나뉜 새 목록으로 바꾸기: 같은 절(또는 묶음의 첫 절)의 기존 번호를 이어받아 별·기록을 유지
+      const byStart = {}; grp.verses.forEach(v => { const m = /^(.*\d+:\d+)/.exec(v.ref || ''); if (m && !byStart[m[1]]) byStart[m[1]] = v.id; });
+      const taken = new Set();
+      const verses = d.verses.filter(v => v.ref && v.text).map(v => { let id = byStart[v.ref]; if (!id || taken.has(id)) id = uid(); taken.add(id); return { id, ref: v.ref, text: v.text, mean: v.mean || '' }; });
+      const keep = grp.verses.filter(v => !/^Mark (\d+):/.test(v.ref) || !verses.some(n => chapOf(n) === chapOf(v)));
+      m.textContent = '바꾸는 중…';
+      const ok = await saveGroup({ verses: [...verses, ...keep].sort((a, b) => { const p = r => { const x = /(\d+):(\d+)/.exec(r.ref) || [0, 99, 999]; return +x[1] * 1000 + +x[2]; }; return p(a) - p(b); }) });
+      m.textContent = ok ? `구절을 한 절씩 ${verses.length}개로 바꿨어요. 그룹 모두에게 보여요.` : '구절을 저장하지 못했어요.';
+      return;
+    }
     const have = new Set(grp.verses.map(v => v.ref)); const add = d.verses.filter(v => v.ref && v.text && !have.has(v.ref)).map(v => ({ id: uid(), ref: v.ref, text: v.text, mean: v.mean || '' }));
     if (!add.length) { m.textContent = '이미 다 들어 있는 구절이에요.'; return; }
     m.textContent = '저장하는 중…';
