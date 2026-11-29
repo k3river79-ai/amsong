@@ -31,6 +31,8 @@ const st = { kid: null, verse: null, mode: 'full', hidden: new Set(), month: TOD
 let pending = null, mr = null, chunks = [], tick = null, t0 = 0, unsub = [];
 const kidById = id => grp.kids.find(k => k.id === id);
 const verseById = id => grp.verses.find(v => v.id === id);
+const chapOf = v => { const m = /(\d+)\s*:/.exec(v?.ref || ''); return m ? m[1] : '기타'; };
+const verseLabel = v => { const m = /:\s*(.+)$/.exec(v.ref || ''); return m ? m[1] + '절' : v.ref; };
 const gRef = () => doc(db, 'groups', cur);
 const saveGroup = async patch => { try { await updateDoc(gRef(), patch); return true; } catch (e) { note('저장하지 못했어요. (' + (e.code || e.message || '') + ')'); return false; } };
 
@@ -110,9 +112,12 @@ function renderToday() {
   if (!kidById(st.kid)) st.kid = grp.kids[0]?.id || null;
   if (!verseById(st.verse)) st.verse = grp.verses[0]?.id || null;
   $('#kidPick').innerHTML = grp.kids.length ? grp.kids.map(k => `<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id === st.kid}">${esc(k.name)}</button>`).join('') : '<span class="hint">"구절·설정" 탭에서 이름을 먼저 추가해 주세요.</span>';
-  if (!grp.verses.length) { $('#versePick').innerHTML = '<option>구절이 아직 없어요</option>'; $('#vRef').textContent = ''; $('#vText').innerHTML = '<span style="font-size:18px;font-weight:600">"구절·설정" 탭에서 구절 파일을 넣어 주세요.</span>'; $('#vMean').textContent = ''; return; }
+  if (!grp.verses.length) { $('#chapPick').innerHTML = '<option>장</option>'; $('#versePick').innerHTML = '<option>구절이 아직 없어요</option>'; $('#vRef').textContent = ''; $('#vText').innerHTML = '<span style="font-size:18px;font-weight:600">"구절·설정" 탭에서 구절 파일을 넣어 주세요.</span>'; $('#vMean').textContent = ''; return; }
   const passed = new Set(recs.filter(r => r.kid === st.kid && r.status === 'pass').map(r => r.verse));
-  $('#versePick').innerHTML = grp.verses.map(v => `<option value="${esc(v.id)}"${v.id === st.verse ? ' selected' : ''}>${passed.has(v.id) ? '⭐ ' : ''}${esc(v.ref)}</option>`).join('');
+  const chaps = [...new Set(grp.verses.map(chapOf))];
+  const curCh = chapOf(verseById(st.verse));
+  $('#chapPick').innerHTML = chaps.map(c => { const vs = grp.verses.filter(v => chapOf(v) === c); const done = vs.filter(v => passed.has(v.id)).length; return `<option value="${esc(c)}"${c === curCh ? ' selected' : ''}>${c === '기타' ? '기타' : esc(c) + '장'}${done ? ` (⭐${done}/${vs.length})` : ''}</option>`; }).join('');
+  $('#versePick').innerHTML = grp.verses.filter(v => chapOf(v) === curCh).map(v => `<option value="${esc(v.id)}"${v.id === st.verse ? ' selected' : ''}>${passed.has(v.id) ? '⭐ ' : ''}${esc(verseLabel(v))}</option>`).join('');
   const v = verseById(st.verse);
   $('#vRef').textContent = v ? v.ref : ''; $('#vMean').textContent = v?.mean || '';
   const words = (v?.text || '').split(/\s+/).filter(Boolean);
@@ -130,6 +135,7 @@ const remember = () => ls.set('pick:' + cur, { kid: st.kid, verse: st.verse });
 function moveVerse(n) { const i = grp.verses.findIndex(v => v.id === st.verse); const j = Math.min(grp.verses.length - 1, Math.max(0, i + n)); st.verse = grp.verses[j]?.id; st.hidden.clear(); remember(); renderToday(); }
 $('#prevV').onclick = () => moveVerse(-1); $('#nextV').onclick = () => moveVerse(1);
 $('#kidPick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kid = b.dataset.k; remember(); renderToday(); };
+$('#chapPick').onchange = e => { const v = grp.verses.find(x => chapOf(x) === e.target.value); if (v) { st.verse = v.id; st.hidden.clear(); remember(); renderToday(); } };
 $('#versePick').onchange = e => { st.verse = e.target.value; st.hidden.clear(); remember(); renderToday(); };
 $('#vText').onclick = e => { const w = e.target.closest('[data-i]'); if (!w) return; const i = +w.dataset.i; st.hidden.has(i) ? st.hidden.delete(i) : st.hidden.add(i); renderToday(); };
 $$('.modes [data-mode]').forEach(b => b.onclick = () => { st.mode = b.dataset.mode; st.hidden.clear(); renderToday(); });

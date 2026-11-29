@@ -1,5 +1,5 @@
 // 앱 파일을 휴대폰에 저장해 두어 인터넷이 없어도 열리게 해요.
-const CACHE = 'amsong-v3';
+const CACHE = 'amsong-v4';
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

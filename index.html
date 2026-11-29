@@ -100,6 +100,7 @@ audio{width:100%;height:44px}
 .gbar select{flex:1;font:18px Jua,sans-serif}
 .code{font:600 15px Nunito,monospace;background:var(--chip);border-radius:10px;padding:6px 10px;word-break:break-all}
 .setup{max-width:560px;margin:0 auto}
+.pick2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}.pick2 select{font:18px Jua,sans-serif}
 .kr{flex-wrap:wrap}.kr input{flex:1 1 150px}.kr .sw{order:3;flex-basis:100%;flex-wrap:wrap}.sw button{width:30px;height:30px}
 </style>
 </head>
@@ -137,7 +138,7 @@ audio{width:100%;height:44px}
 <section id="tab-today" class="grid two">
   <div class="card">
     <div class="kids" id="kidPick"></div>
-    <select id="versePick" aria-label="구절 선택"></select>
+    <div class="pick2"><select id="chapPick" aria-label="장 선택"></select><select id="versePick" aria-label="절 선택"></select></div>
     <div class="flex" style="margin-top:8px"><button class="btn" id="prevV">‹ 이전 구절</button><button class="btn" id="nextV">다음 구절 ›</button></div>
     <div class="ref" id="vRef" style="margin-top:14px"></div>
     <div class="verse" id="vText"></div>
