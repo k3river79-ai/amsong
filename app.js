@@ -303,6 +303,13 @@ $('#versesIn').onchange = async e => {
     m.textContent = ok ? `구절 ${add.length}개를 넣었어요. 그룹 모두에게 보여요.` : '구절을 저장하지 못했어요. 위에 나온 문구를 캡처해서 보내 주세요.';
   } catch (err) { m.textContent = '파일을 열지 못했어요. (' + (err.message || err) + ')'; }
 };
+$('#clearVerses').onclick = async () => {
+  const b = $('#clearVerses');
+  if (st.delArm !== 'cv') { st.delArm = 'cv'; b.textContent = '정말 다 지울까요? 한 번 더 누르세요'; return; }
+  st.delArm = null; b.textContent = '🗑 구절 모두 지우기';
+  const ok = await saveGroup({ verses: [] });
+  $('#versesMsg').textContent = ok ? '구절을 모두 지웠어요. 이제 구절 파일을 넣어 주세요. (녹음 기록은 그대로 있어요)' : '지우지 못했어요.';
+};
 $('#leaveGroup').onclick = () => {
   if (st.delArm !== 'leave') { st.delArm = 'leave'; $('#leaveGroup').textContent = '정말 나갈까요? 한 번 더 누르세요'; return; }
   st.delArm = null; $('#leaveGroup').textContent = '이 휴대폰에서 그룹 빼기';
