@@ -95,15 +95,39 @@ audio{width:100%;height:44px}
 .sec h3{font-size:22px;margin-bottom:10px}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .vscroll{max-height:420px;overflow-y:auto;padding-right:4px}
+
+.gbar{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.gbar select{flex:1;font:18px Jua,sans-serif}
+.code{font:600 15px Nunito,monospace;background:var(--chip);border-radius:10px;padding:6px 10px;word-break:break-all}
+.setup{max-width:560px;margin:0 auto}
+.kr{flex-wrap:wrap}.kr input{flex:1 1 150px}.kr .sw{order:3;flex-basis:100%;flex-wrap:wrap}.sw button{width:30px;height:30px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <img src="icon-192.png" width="52" height="52" alt="" style="border-radius:12px">
-  <div><h1>마가복음 암송 일기</h1><div class="hint">Gospel of Mark (NIV) · 녹음 &amp; 스티커 달력</div></div>
+  <div><h1>마가복음 암송 일기</h1><div class="hint">Gospel of Mark (NIV) · 함께 녹음하는 스티커 달력</div></div>
 </header>
+<div class="gbar" id="groupBar" hidden><span class="hint">그룹</span><select id="groupSel" aria-label="그룹 고르기"></select></div>
 <p class="note" id="note"></p>
+
+<section id="setup" class="setup grid" hidden>
+  <div class="card">
+    <h2 style="font-size:24px">초대받았나요?</h2>
+    <p class="hint">받은 초대 링크를 눌러 들어오면 자동으로 들어가져요. 코드만 받았다면 여기에 붙여넣으세요.</p>
+    <div class="row"><input id="joinCode" placeholder="그룹 코드 또는 초대 링크" autocomplete="off"><button class="btn main" id="joinBtn">그룹 들어가기</button></div>
+  </div>
+  <div class="card">
+    <h2 style="font-size:24px">새 그룹 만들기</h2>
+    <p class="hint">가족, 유치부 반처럼 함께 기록을 볼 사람들끼리 그룹을 하나 만들어요.</p>
+    <div class="row"><input id="newGroupName" placeholder="그룹 이름 (예: 우리 가족, 유치부 사랑반)"><button class="btn main" id="mkGroup">그룹 만들기</button></div>
+  </div>
+  <div class="hint" id="setupMsg" aria-live="polite"></div>
+  <button class="btn" id="setupBack" hidden>← 돌아가기</button>
+</section>
+
+<div id="main" hidden>
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="today" aria-selected="true">오늘 암송</button>
   <button role="tab" data-tab="cal" aria-selected="false">달력</button>
@@ -130,11 +154,10 @@ audio{width:100%;height:44px}
       <div style="flex:1;min-width:170px">
         <div id="recLabel" style="font:19px Jua,sans-serif">눌러서 녹음하기</div>
         <div class="timer" id="timer" hidden>0:00</div>
-        <div class="hint" id="recHint">처음 한 번은 "마이크 허용"을 눌러 주세요.</div>
+        <div class="hint" id="recHint">처음 한 번은 "마이크 허용"을 눌러 주세요. 한 번에 3분까지 녹음돼요.</div>
       </div>
     </div>
   </div>
-
   <div class="card">
     <h2 style="font-size:24px">기록 남기기</h2>
     <div class="row"><p class="hint" id="noAudio">녹음을 하면 여기서 들어볼 수 있어요. 녹음 없이 기록만 남겨도 돼요.</p><audio id="pAudio" controls hidden></audio></div>
@@ -172,23 +195,29 @@ audio{width:100%;height:44px}
 <section id="tab-set" hidden>
   <div class="grid two">
     <div class="card">
-      <h3 style="font-size:24px">함께 외우는 사람</h3>
-      <div id="kidList" class="vl" style="margin-top:10px"></div>
-      <div class="flex" style="margin-top:10px"><input id="newKid" placeholder="이름" style="flex:1"><button class="btn main" id="addKid">추가</button></div>
-      <div class="sec"><h3>진행 상황</h3><div id="progress" class="vl"></div></div>
-      <div class="sec">
-        <h3>백업</h3>
-        <p class="hint">기록과 녹음은 이 휴대폰에만 저장돼요. 한 달에 한 번쯤 백업 파일을 저장해 두세요. 휴대폰을 바꾸면 그 파일로 되살릴 수 있어요.</p>
-        <div class="flex"><button class="btn main" id="exportBtn">백업 파일 저장</button><label class="btn">백업·구절 파일 불러오기<input type="file" id="importIn" accept=".json,application/json" hidden></label></div>
-        <div class="hint" id="backupMsg" aria-live="polite" style="margin-top:6px"></div>
+      <h3 style="font-size:24px">그룹</h3>
+      <div class="row">
+        <input id="gName" aria-label="그룹 이름">
+        <div class="hint">그룹 코드 <span class="code" id="gCode"></span></div>
+        <button class="btn main" id="copyLink">📨 초대 링크 보내기</button>
+        <div class="hint" id="linkMsg" aria-live="polite"></div>
+        <p class="hint">링크를 받은 사람은 같은 달력과 녹음을 보고, 함께 녹음할 수 있어요. 그룹 밖 사람에게는 보내지 마세요.</p>
       </div>
+      <div class="sec">
+        <h3>함께 외우는 사람</h3>
+        <div id="kidList" class="vl"></div>
+        <div class="flex" style="margin-top:10px"><input id="newKid" placeholder="이름" style="flex:1"><button class="btn main" id="addKid">추가</button></div>
+      </div>
+      <div class="sec"><h3>진행 상황</h3><div id="progress" class="vl"></div></div>
+      <div class="sec"><button class="btn" id="leaveGroup">이 휴대폰에서 그룹 빼기</button><p class="hint">그룹의 기록은 지워지지 않아요. 초대 링크로 다시 들어올 수 있어요.</p></div>
     </div>
     <div class="card">
       <h3 style="font-size:24px">암송 구절</h3>
-      <p class="hint">구절 파일(.json)은 왼쪽 "백업 불러오기"로 넣어요. 한 구절씩은 아래에서 추가하세요.</p>
+      <div class="flex"><label class="btn main">📖 구절 파일 넣기<input type="file" id="versesIn" accept=".json,application/json" hidden></label></div>
+      <div class="hint" id="versesMsg" aria-live="polite" style="margin:6px 0 10px">구절 파일을 한 번 넣으면 그룹 모두에게 보여요.</div>
       <div id="verseList" class="vl vscroll"></div>
       <div class="sec">
-        <h3 id="vfTitle">구절 추가</h3>
+        <h3 id="vfTitle">구절 하나 추가</h3>
         <div class="row">
           <input id="fRef" placeholder="장:절 (예: Mark 5:1)">
           <textarea id="fText" placeholder="영어 본문"></textarea>
@@ -200,224 +229,8 @@ audio{width:100%;height:44px}
   </div>
 </section>
 </div>
-
-<script>
-{
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pad=n=>String(n).padStart(2,'0');
-const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const TODAY=ymd(new Date());
-const COLORS=['#ff7a59','#8a6cff','#2bb3a3','#f2a20c','#e2558f','#3a86ff'];
-const SLABEL={practice:'연습',almost:'거의 외움',pass:'⭐ 통과'};
-const STAR='<svg class="st" viewBox="0 0 24 24"><path d="M12 2l3 6.2 6.8 1-4.9 4.7 1.2 6.7L12 17.4 5.9 20.6l1.2-6.7L2.2 9.2l6.8-1z" fill="#ffc22e" stroke="#b07a00" stroke-width="1.2"/></svg>';
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const note=t=>{$('#note').textContent=t||''};
-
-/* ---------- storage (IndexedDB) ---------- */
-let idb=null;
-function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('amsong',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transaction(store,mode);const s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out instanceof IDBRequest?out.result:undefined);t.onerror=()=>rej(t.error)})}
-const kvGet=k=>tx('kv','readonly',s=>s.get(k));
-const kvSet=(k,v)=>tx('kv','readwrite',s=>{s.put(v,k)});
-const recAll=()=>tx('recs','readonly',s=>s.getAll());
-const recPut=r=>tx('recs','readwrite',s=>{s.put(r)});
-const recDel=id=>tx('recs','readwrite',s=>{s.delete(id)});
-
-let cfg={kids:[],verses:[]}, recs=[];
-const st={kid:null,verse:null,mode:'full',hidden:new Set(),month:TODAY.slice(0,7),sel:TODAY,status:'practice',editV:null,delArm:null};
-let pending=null, mr=null, chunks=[], tick=null, t0=0, urls=new Map();
-const kidById=id=>cfg.kids.find(k=>k.id===id);
-const verseById=id=>cfg.verses.find(v=>v.id===id);
-const saveCfg=()=>{kvSet('cfg',JSON.parse(JSON.stringify(cfg))).catch(()=>note('설정을 저장하지 못했어요.'));render()};
-const audioURL=r=>{if(!r.audio)return null;if(!urls.has(r.id))urls.set(r.id,URL.createObjectURL(r.audio));return urls.get(r.id)};
-
-/* ---------- tabs ---------- */
-$$('.tabs button').forEach(b=>b.onclick=()=>{
-  $$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['today','cal','set'].forEach(t=>$('#tab-'+t).hidden=t!==b.dataset.tab);
-  render();window.scrollTo(0,0);
-});
-
-/* ---------- today ---------- */
-function renderToday(){
-  if(!kidById(st.kid)) st.kid=cfg.kids[0]?.id||null;
-  if(!verseById(st.verse)) st.verse=cfg.verses[0]?.id||null;
-  $('#kidPick').innerHTML=cfg.kids.length?cfg.kids.map(k=>`<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id===st.kid}">${esc(k.name)}</button>`).join(''):'<span class="hint">"구절·설정" 탭에서 이름을 먼저 추가해 주세요.</span>';
-  const passed=new Set(recs.filter(r=>r.kid===st.kid&&r.status==='pass').map(r=>r.verse));
-  if(!cfg.verses.length){$('#versePick').innerHTML='<option>구절이 아직 없어요</option>';$('#vRef').textContent='';$('#vText').innerHTML='<span style="font-size:18px;font-weight:600">"구절·설정" 탭 → "백업·구절 파일 불러오기"로 구절 파일을 넣어 주세요.</span>';$('#vMean').textContent='';return}
-  $('#versePick').innerHTML=cfg.verses.map(v=>`<option value="${esc(v.id)}"${v.id===st.verse?' selected':''}>${passed.has(v.id)?'⭐ ':''}${esc(v.ref)}</option>`).join('');
-  const v=verseById(st.verse);
-  $('#vRef').textContent=v?v.ref:'';
-  $('#vMean').textContent=v?.mean||'';
-  const words=(v?.text||'').split(/\s+/).filter(Boolean);
-  $('#vText').innerHTML=words.map((w,i)=>{
-    let show=esc(w),hid=false;
-    if(st.mode==='first'&&!st.hidden.has(i)) show=esc(w.replace(/([A-Za-z])([A-Za-z’'\-]*)/,(m,a,b)=>a+b.replace(/[A-Za-z]/g,'_')));
-    if(st.mode==='hide'?!st.hidden.has(i):(st.mode==='full'&&st.hidden.has(i))) hid=true;
-    return `<span class="w${hid?' h':''}" data-i="${i}">${show}</span>`;
-  }).join(' ');
-  $$('.modes [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===st.mode));
-  $$('#statusPick .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.status));
-  if(!$('#recDate').value)$('#recDate').value=TODAY;
-}
-function remember(){kvSet('pick',{kid:st.kid,verse:st.verse}).catch(()=>{})}
-function moveVerse(n){const i=cfg.verses.findIndex(v=>v.id===st.verse);const j=Math.min(cfg.verses.length-1,Math.max(0,i+n));st.verse=cfg.verses[j]?.id;st.hidden.clear();remember();renderToday()}
-$('#prevV').onclick=()=>moveVerse(-1);$('#nextV').onclick=()=>moveVerse(1);
-$('#kidPick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;st.kid=b.dataset.k;remember();renderToday()};
-$('#versePick').onchange=e=>{st.verse=e.target.value;st.hidden.clear();remember();renderToday()};
-$('#vText').onclick=e=>{const w=e.target.closest('[data-i]');if(!w)return;const i=+w.dataset.i;st.hidden.has(i)?st.hidden.delete(i):st.hidden.add(i);renderToday()};
-$$('.modes [data-mode]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode;st.hidden.clear();renderToday()});
-$('#statusPick').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;st.status=b.dataset.s;renderToday()};
-$('#listen').onclick=()=>{
-  const v=verseById(st.verse);if(!v||!window.speechSynthesis)return note('이 휴대폰에서는 듣기 기능을 쓸 수 없어요.');
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(v.text);u.lang='en-US';u.rate=.85;
-  const voice=speechSynthesis.getVoices().find(x=>/^en(-|_)US/i.test(x.lang));if(voice)u.voice=voice;speechSynthesis.speak(u);
-};
-
-/* ---------- recording ---------- */
-function setPending(blob){
-  if(pending?.url)URL.revokeObjectURL(pending.url);
-  pending={blob,url:URL.createObjectURL(blob)};
-  const a=$('#pAudio');a.src=pending.url;a.hidden=false;$('#noAudio').textContent='녹음 완료! 들어보고 "기록 저장하기"를 누르세요. (다시 녹음해도 돼요)';
-}
-function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+pad(s%60)}
-$('#micBtn').onclick=async()=>{
-  if(mr&&mr.state==='recording'){mr.stop();return}
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('#recHint').textContent='이 브라우저에서는 녹음이 안 돼요. 크롬으로 열어 주세요.';return}
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
-    mr=new MediaRecorder(stream,mime?{mimeType:mime}:{});chunks=[];
-    mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(tick);$('#timer').hidden=true;$('#micBtn').classList.remove('live');$('#micBtn').setAttribute('aria-label','녹음 시작');$('#recLabel').textContent='다시 녹음하기';setPending(new Blob(chunks,{type:mr.mimeType||mime||'audio/webm'}))};
-    mr.start();t0=Date.now();$('#timer').textContent='0:00';$('#timer').hidden=false;tick=setInterval(()=>$('#timer').textContent=fmt(Date.now()-t0),250);
-    $('#micBtn').classList.add('live');$('#micBtn').setAttribute('aria-label','녹음 멈추기');$('#recLabel').textContent='녹음 중… 다 하면 버튼을 다시 눌러요';$('#recHint').textContent='';
-  }catch(err){$('#recHint').textContent='마이크를 쓸 수 없어요. 주소창 옆 자물쇠(또는 ⋮ → 설정 → 사이트 설정 → 마이크)에서 "허용"으로 바꿔 주세요.'}
-};
-$('#fileIn').onchange=e=>{const f=e.target.files[0];if(f)setPending(f);e.target.value=''};
-
-$('#saveBtn').onclick=async()=>{
-  const msg=$('#saveMsg');
-  if(!st.kid||!st.verse){msg.textContent='이름과 구절을 먼저 골라 주세요.';return}
-  const v=verseById(st.verse),k=kidById(st.kid);
-  const r={id:uid(),kid:st.kid,verse:st.verse,ref:v.ref,status:st.status,date:$('#recDate').value||TODAY,memo:$('#memo').value.trim(),audio:pending?pending.blob:null,ts:Date.now()};
-  try{
-    await recPut(r);recs.push(r);
-    msg.textContent=st.status==='pass'?`⭐ ${k.name} — ${v.ref} 통과! 달력에 별이 붙었어요.`:`${k.name}의 기록을 저장했어요.`;
-    $('#memo').value='';pending=null;$('#pAudio').hidden=true;$('#pAudio').removeAttribute('src');$('#noAudio').textContent='녹음을 하면 여기서 들어볼 수 있어요. 녹음 없이 기록만 남겨도 돼요.';$('#recLabel').textContent='눌러서 녹음하기';
-    render();
-  }catch(e){msg.textContent='저장하지 못했어요. 휴대폰 저장 공간을 확인해 주세요.'}
-};
-
-/* ---------- calendar ---------- */
-function streak(kid){const days=new Set(recs.filter(r=>r.kid===kid).map(r=>r.date));const d=new Date();if(!days.has(ymd(d)))d.setDate(d.getDate()-1);let n=0;while(days.has(ymd(d))){n++;d.setDate(d.getDate()-1)}return n}
-const passCount=kid=>new Set(recs.filter(r=>r.kid===kid&&r.status==='pass').map(r=>r.verse)).size;
-function renderCal(){
-  const tot=cfg.verses.length||1;
-  $('#stats').innerHTML=cfg.kids.map(k=>{const p=passCount(k.id);return `<div class="stat" style="--c:${esc(k.color)}"><b style="font:18px Jua,sans-serif">${esc(k.name)}</b><div class="n">${streak(k.id)}일 연속</div><div class="hint">외운 구절 ${p} / ${cfg.verses.length}</div><div class="bar"><i style="width:${Math.round(p/tot*100)}%"></i></div></div>`}).join('');
-  const [y,m]=st.month.split('-').map(Number);
-  $('#mTitle').textContent=`${y}년 ${m}월`;
-  const first=new Date(y,m-1,1),days=new Date(y,m,0).getDate();
-  const by={};recs.forEach(r=>{(by[r.date]=by[r.date]||[]).push(r)});
-  let h='일월화수목금토'.split('').map(d=>`<div class="dow">${d}</div>`).join('');
-  for(let i=0;i<first.getDay();i++)h+='<div class="day out"></div>';
-  for(let d=1;d<=days;d++){
-    const key=`${y}-${pad(m)}-${pad(d)}`,rs=by[key]||[];
-    const ks=[...new Set(rs.map(r=>r.kid))].map(kidById).filter(Boolean);
-    h+=`<button class="day${key===TODAY?' today':''}" data-d="${key}" aria-pressed="${key===st.sel}">${d}${rs.some(r=>r.status==='pass')?STAR:''}<span class="dots">${ks.map(k=>`<i style="--c:${esc(k.color)}"></i>`).join('')}</span></button>`;
-  }
-  $('#cal').innerHTML=h;
-  $('#legend').innerHTML=cfg.kids.map(k=>`<span class="flex" style="gap:4px"><i style="width:10px;height:10px;border-radius:50%;background:${esc(k.color)};display:inline-block"></i>${esc(k.name)}</span>`).join('')+'<span>⭐ = 다 외운 날</span>';
-  const [,sm,sd]=st.sel.split('-').map(Number);
-  $('#dTitle').textContent=`${sm}월 ${sd}일 기록`;
-  const list=(by[st.sel]||[]).slice().sort((a,b)=>a.ts-b.ts);
-  $('#dayList').innerHTML=list.length?list.map(r=>{const k=kidById(r.kid)||{name:'(지운 이름)',color:'#999'};const u=audioURL(r);return `<div class="item" style="--c:${esc(k.color)}">
-    <div class="flex"><b>${esc(k.name)}</b><span>${esc(r.ref)}</span><span class="tag${r.status==='pass'?' pass':''}">${esc(SLABEL[r.status]||r.status)}</span></div>
-    ${u?`<audio controls preload="none" src="${u}"></audio>`:''}
-    ${r.memo?`<div class="hint">${esc(r.memo)}</div>`:''}
-    <div><button class="btn${st.delArm===r.id?' danger':''}" data-del="${esc(r.id)}" style="min-height:36px;font-size:14px">${st.delArm===r.id?'정말 지울까요? 한 번 더 누르세요':'기록 지우기'}</button></div></div>`}).join(''):'<p class="hint">이 날은 기록이 없어요. "오늘 암송" 탭에서 날짜를 바꾸면 지난 날 기록도 남길 수 있어요.</p>';
-}
-$('#cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;st.sel=b.dataset.d;st.delArm=null;renderCal()};
-$('#prevM').onclick=()=>shiftM(-1);$('#nextM').onclick=()=>shiftM(1);
-function shiftM(n){const [y,m]=st.month.split('-').map(Number);const d=new Date(y,m-1+n,1);st.month=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;renderCal()}
-$('#dayList').onclick=async e=>{
-  const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
-  if(st.delArm!==id){st.delArm=id;renderCal();return}
-  st.delArm=null;try{await recDel(id);recs=recs.filter(r=>r.id!==id);if(urls.has(id)){URL.revokeObjectURL(urls.get(id));urls.delete(id)}render()}catch(err){note('지우지 못했어요.')}
-};
-
-/* ---------- settings ---------- */
-function renderSet(){
-  $('#kidList').innerHTML=cfg.kids.map(k=>`<div class="vrow"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름" style="flex:1"><div class="sw">${COLORS.map(c=>`<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c===k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm==='k'+k.id?' danger':''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm==='k'+k.id?'삭제?':'✕'}</button></div>`).join('')||'<p class="hint">아직 아무도 없어요.</p>';
-  $('#verseList').innerHTML=cfg.verses.map(v=>`<div class="vrow"><div class="t"><b style="font:17px Jua,sans-serif">${esc(v.ref)}</b><small>${esc(v.text)}</small></div><div class="ticks">${cfg.kids.map(k=>`<i style="--c:${esc(k.color)}" class="${recs.some(r=>r.kid===k.id&&r.verse===v.id&&r.status==='pass')?'ok':''}"></i>`).join('')}</div><button class="btn" data-vedit="${esc(v.id)}">고치기</button></div>`).join('');
-  $('#progress').innerHTML=cfg.kids.map(k=>{const p=passCount(k.id),n=recs.filter(r=>r.kid===k.id).length;return `<div class="stat" style="--c:${esc(k.color)}"><b>${esc(k.name)}</b> · 외운 구절 ${p}개 · 총 ${n}번 기록 · ${streak(k.id)}일 연속<div class="bar"><i style="width:${Math.round(p/(cfg.verses.length||1)*100)}%"></i></div></div>`}).join('');
-  const ed=st.editV&&verseById(st.editV);
-  $('#vfTitle').textContent=ed?'구절 고치기':'구절 추가';$('#fCancel').hidden=$('#fDel').hidden=!ed;
-}
-$('#addKid').onclick=()=>{const n=$('#newKid').value.trim();if(!n)return;cfg.kids.push({id:uid(),name:n,color:COLORS[cfg.kids.length%COLORS.length]});$('#newKid').value='';saveCfg()};
-$('#kidList').onchange=e=>{const i=e.target.dataset.kname;if(!i)return;const k=kidById(i),n=e.target.value.trim();if(k&&n&&n!==k.name){k.name=n;saveCfg()}};
-$('#kidList').onclick=e=>{
-  const c=e.target.closest('[data-kc]');if(c){const k=kidById(c.dataset.kc);if(k.color!==c.dataset.c){k.color=c.dataset.c;saveCfg()}return}
-  const d=e.target.closest('[data-kdel]');if(!d)return;const id=d.dataset.kdel;
-  if(st.delArm!=='k'+id){st.delArm='k'+id;renderSet();return}
-  st.delArm=null;cfg.kids=cfg.kids.filter(k=>k.id!==id);saveCfg();
-};
-$('#verseList').onclick=e=>{const b=e.target.closest('[data-vedit]');if(!b)return;const v=verseById(b.dataset.vedit);st.editV=v.id;$('#fRef').value=v.ref;$('#fText').value=v.text;$('#fMean').value=v.mean||'';renderSet();$('#fRef').scrollIntoView({behavior:'smooth',block:'center'})};
-function clearForm(){st.editV=null;st.delArm=null;$('#fRef').value=$('#fText').value=$('#fMean').value='';$('#fDel').textContent='삭제';renderSet()}
-$('#fCancel').onclick=clearForm;
-$('#fSave').onclick=()=>{
-  const ref=$('#fRef').value.trim(),text=$('#fText').value.trim().replace(/\s+/g,' '),mean=$('#fMean').value.trim();
-  if(!ref||!text)return note('장:절과 영어 본문을 넣어 주세요.');note('');
-  const ed=st.editV&&verseById(st.editV);
-  if(ed)Object.assign(ed,{ref,text,mean});else cfg.verses.push({id:uid(),ref,text,mean});
-  clearForm();saveCfg();
-};
-$('#fDel').onclick=()=>{if(st.delArm!=='v'){st.delArm='v';$('#fDel').textContent='정말 삭제? 한 번 더';return}cfg.verses=cfg.verses.filter(v=>v.id!==st.editV);clearForm();saveCfg()};
-
-/* ---------- backup ---------- */
-const toDataURL=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=rej;f.readAsDataURL(b)});
-$('#exportBtn').onclick=async()=>{
-  const m=$('#backupMsg');m.textContent='백업 파일 만드는 중…';
-  try{
-    const out={app:'amsong',v:1,cfg,recs:[]};
-    for(const r of recs){out.recs.push({...r,audio:r.audio?await toDataURL(r.audio):null})}
-    const blob=new Blob([JSON.stringify(out)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`암송일기-백업-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();
-    m.textContent='저장했어요. "다운로드" 폴더에 있어요. 카카오톡 나에게 보내기나 구글 드라이브에 올려 두면 안전해요.';
-  }catch(e){m.textContent='백업 파일을 만들지 못했어요.'}
-};
-$('#importIn').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#backupMsg');
-  try{
-    const d=JSON.parse(await f.text());if(d.app!=='amsong')throw 0;
-    if(Array.isArray(d.verses)){const have=new Set(cfg.verses.map(v=>v.ref));let n=0;for(const v of d.verses){if(!have.has(v.ref)){cfg.verses.push(v);n++}}await kvSet('cfg',cfg);m.textContent=`구절 ${n}개를 넣었어요.`;render();if(!d.recs)return}
-    for(const r of d.recs||[]){const blob=r.audio?await (await fetch(r.audio)).blob():null;await recPut({...r,audio:blob})}
-    if(d.cfg&&Array.isArray(d.cfg.kids)){cfg=d.cfg;await kvSet('cfg',cfg)}
-    recs=await recAll();m.textContent=`백업을 불러왔어요. 기록 ${d.recs?.length||0}개`;render();
-  }catch(err){m.textContent='이 파일은 암송 일기 백업 파일이 아니에요.'}
-};
-
-function render(){
-  if(!$('#tab-today').hidden)renderToday();
-  if(!$('#tab-cal').hidden)renderCal();
-  if(!$('#tab-set').hidden)renderSet();
-}
-
-/* ---------- start ---------- */
-(async()=>{
-  try{
-    idb=await openDB();
-    const c=await kvGet('cfg');
-    if(c)cfg=c;else{cfg={kids:[{id:'k1',name:'선호',color:'#ff7a59'},{id:'k3',name:'강미',color:'#8a6cff'},{id:'k4',name:'정호',color:'#2bb3a3'}],verses:[]};await kvSet('cfg',cfg)}
-    const p=await kvGet('pick');if(p){st.kid=p.kid;st.verse=p.verse}
-    recs=await recAll();
-    if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
-  }catch(e){note('이 브라우저에서는 저장이 안 돼요. 크롬으로 열어 주세요.')}
-  render();
-})();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
-</script>
+</div>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
