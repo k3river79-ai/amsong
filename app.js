@@ -32,7 +32,7 @@ let pending = null, mr = null, chunks = [], tick = null, t0 = 0, unsub = [];
 const kidById = id => grp.kids.find(k => k.id === id);
 const verseById = id => grp.verses.find(v => v.id === id);
 const gRef = () => doc(db, 'groups', cur);
-const saveGroup = async patch => { try { await updateDoc(gRef(), patch) } catch (e) { note('저장하지 못했어요. 인터넷 연결을 확인해 주세요.') } };
+const saveGroup = async patch => { try { await updateDoc(gRef(), patch); return true; } catch (e) { note('저장하지 못했어요. (' + (e.code || e.message || '') + ')'); return false; } };
 
 /* ---------- group join / switch ---------- */
 function rememberGroup(code, name) {
@@ -272,10 +272,15 @@ $('#fDel').onclick = () => { if (st.delArm !== 'v') { st.delArm = 'v'; $('#fDel'
 $('#versesIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; const m = $('#versesMsg');
   try {
-    const d = JSON.parse(await f.text()); if (!Array.isArray(d.verses)) throw 0;
+    m.textContent = '파일 읽는 중… (' + f.name + ')';
+    let d; try { d = JSON.parse(await f.text()); } catch (e) { m.textContent = '이 파일은 구절 파일이 아니에요. (' + f.name + ')'; return; }
+    if (!Array.isArray(d.verses)) { m.textContent = '이 파일에는 구절이 없어요. (' + f.name + ')'; return; }
     const have = new Set(grp.verses.map(v => v.ref)); const add = d.verses.filter(v => v.ref && v.text && !have.has(v.ref));
-    await saveGroup({ verses: [...grp.verses, ...add] }); m.textContent = `구절 ${add.length}개를 넣었어요. 그룹 모두에게 보여요.`;
-  } catch (err) { m.textContent = '이 파일은 구절 파일이 아니에요.'; }
+    if (!add.length) { m.textContent = '이미 다 들어 있는 구절이에요.'; return; }
+    m.textContent = '저장하는 중…';
+    const ok = await saveGroup({ verses: [...grp.verses, ...add] });
+    m.textContent = ok ? `구절 ${add.length}개를 넣었어요. 그룹 모두에게 보여요.` : '구절을 저장하지 못했어요. 위에 나온 문구를 캡처해서 보내 주세요.';
+  } catch (err) { m.textContent = '파일을 열지 못했어요. (' + (err.message || err) + ')'; }
 };
 $('#leaveGroup').onclick = () => {
   if (st.delArm !== 'leave') { st.delArm = 'leave'; $('#leaveGroup').textContent = '정말 나갈까요? 한 번 더 누르세요'; return; }
