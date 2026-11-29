@@ -53,6 +53,9 @@ function switchGroup(code) {
     clearTimeout(t); if ($('#note').textContent.startsWith('기록을 불러오는')) note('');
     if (!s.exists()) { note('이 그룹 코드를 찾을 수 없어요. 코드를 다시 확인해 주세요.'); return; }
     const d = s.data(); grp = { name: d.name || '', kids: d.kids || [], verses: d.verses || [] };
+    const seen = new Set(); let dup = false;
+    const fixed = grp.verses.map(v => { if (seen.has(v.id)) { dup = true; return { ...v, id: uid() }; } seen.add(v.id); return v; });
+    if (dup) { grp.verses = fixed; saveGroup({ verses: fixed }); }
     rememberGroup(cur, grp.name); renderGroupBar(); render();
   }, e => { clearTimeout(t); note('그룹을 열 수 없어요. 코드를 확인해 주세요.'); }));
   unsub.push(onSnapshot(collection(db, 'groups', cur, 'recs'), s => {
@@ -281,7 +284,7 @@ $('#versesIn').onchange = async e => {
     m.textContent = '파일 읽는 중… (' + f.name + ')';
     let d; try { d = JSON.parse(await f.text()); } catch (e) { m.textContent = '이 파일은 구절 파일이 아니에요. (' + f.name + ')'; return; }
     if (!Array.isArray(d.verses)) { m.textContent = '이 파일에는 구절이 없어요. (' + f.name + ')'; return; }
-    const have = new Set(grp.verses.map(v => v.ref)); const add = d.verses.filter(v => v.ref && v.text && !have.has(v.ref));
+    const have = new Set(grp.verses.map(v => v.ref)); const add = d.verses.filter(v => v.ref && v.text && !have.has(v.ref)).map(v => ({ id: uid(), ref: v.ref, text: v.text, mean: v.mean || '' }));
     if (!add.length) { m.textContent = '이미 다 들어 있는 구절이에요.'; return; }
     m.textContent = '저장하는 중…';
     const ok = await saveGroup({ verses: [...grp.verses, ...add] });
