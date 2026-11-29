@@ -117,9 +117,10 @@ function renderToday() {
   $('#kidPick').innerHTML = grp.kids.length ? grp.kids.map(k => `<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id === st.kid}">${esc(k.name)}</button>`).join('') : '<span class="hint">"구절·설정" 탭에서 이름을 먼저 추가해 주세요.</span>';
   if (!grp.verses.length) { $('#chapPick').innerHTML = '<option>장</option>'; $('#versePick').innerHTML = '<option>구절이 아직 없어요</option>'; $('#vRef').textContent = ''; $('#vText').innerHTML = '<span style="font-size:18px;font-weight:600">"구절·설정" 탭에서 구절 파일을 넣어 주세요.</span>'; $('#vMean').textContent = ''; return; }
   const passed = new Set(recs.filter(r => r.kid === st.kid && r.status === 'pass').map(r => r.verse));
-  const chaps = [...new Set(grp.verses.map(chapOf))];
+  const have = new Set(grp.verses.map(chapOf));
+  const chaps = [...Array.from({ length: 16 }, (_, i) => String(i + 1)), ...[...have].filter(c => !/^([1-9]|1[0-6])$/.test(c))];
   const curCh = chapOf(verseById(st.verse));
-  $('#chapPick').innerHTML = chaps.map(c => { const vs = grp.verses.filter(v => chapOf(v) === c); const done = vs.filter(v => passed.has(v.id)).length; return `<option value="${esc(c)}"${c === curCh ? ' selected' : ''}>${c === '기타' ? '기타' : esc(c) + '장'}${done ? ` (⭐${done}/${vs.length})` : ''}</option>`; }).join('');
+  $('#chapPick').innerHTML = chaps.map(c => { const vs = grp.verses.filter(v => chapOf(v) === c); const done = vs.filter(v => passed.has(v.id)).length; if (!vs.length) return `<option value="${esc(c)}" disabled>${esc(c)}장 (아직 없음)</option>`; return `<option value="${esc(c)}"${c === curCh ? ' selected' : ''}>${c === '기타' ? '기타' : esc(c) + '장'}${done ? ` (⭐${done}/${vs.length})` : ''}</option>`; }).join('');
   $('#versePick').innerHTML = grp.verses.filter(v => chapOf(v) === curCh).map(v => `<option value="${esc(v.id)}"${v.id === st.verse ? ' selected' : ''}>${passed.has(v.id) ? '⭐ ' : ''}${esc(verseLabel(v))}</option>`).join('');
   const v = verseById(st.verse);
   $('#vRef').textContent = v ? v.ref : ''; $('#vMean').textContent = v?.mean || '';
