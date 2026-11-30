@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1f3f99">
 <title>마가복음 암송 일기</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon2-192.png">
-<link rel="apple-touch-icon" href="icon2-192.png">
+<link rel="icon" href="icon3-192.png">
+<link rel="apple-touch-icon" href="icon3-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -100,6 +100,7 @@ audio{width:100%;height:44px}
 .gbar select{flex:1;font:18px Jua,sans-serif}
 .code{font:600 15px Nunito,monospace;background:var(--chip);border-radius:10px;padding:6px 10px;word-break:break-all}
 .setup{max-width:560px;margin:0 auto}
+body:not(.is-adm) .adm{display:none!important}body.is-adm .not-adm{display:none!important}
 .pick2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}.pick2 select{font:18px Jua,sans-serif}
 .kr{flex-wrap:wrap}.kr input{flex:1 1 150px}.kr .sw{order:3;flex-basis:100%;flex-wrap:wrap}.sw button{width:30px;height:30px}
 </style>
@@ -107,8 +108,8 @@ audio{width:100%;height:44px}
 <body>
 <div class="wrap">
 <header>
-  <img src="icon2-192.png" width="52" height="52" alt="" style="border-radius:12px">
-  <div><h1>마가복음 암송 일기</h1><div class="hint">Gospel of Mark (NIV) · 함께 녹음하는 스티커 달력 · 버전 17</div></div>
+  <img src="icon3-192.png" width="52" height="52" alt="" style="border-radius:12px">
+  <div><h1>마가복음 암송 일기</h1><div class="hint">Gospel of Mark (NIV) · 함께 녹음하는 스티커 달력 · 버전 18</div></div>
 </header>
 <div class="gbar" id="groupBar" hidden><span class="hint">그룹</span><select id="groupSel" aria-label="그룹 고르기"></select></div>
 <p class="note" id="note"></p>
@@ -204,7 +205,7 @@ audio{width:100%;height:44px}
     <div class="card">
       <h3 style="font-size:24px">그룹</h3>
       <div class="row">
-        <input id="gName" aria-label="그룹 이름">
+        <input id="gName" aria-label="그룹 이름" class="adm-in">
         <div class="hint">그룹 코드 <span class="code" id="gCode"></span></div>
         <button class="btn main" id="copyLink">📨 초대 링크 보내기</button>
         <div class="hint" id="linkMsg" aria-live="polite"></div>
@@ -213,17 +214,24 @@ audio{width:100%;height:44px}
       <div class="sec">
         <h3>함께 외우는 사람</h3>
         <div id="kidList" class="vl"></div>
-        <div class="flex" style="margin-top:10px"><input id="newKid" placeholder="이름" style="flex:1"><button class="btn main" id="addKid">추가</button></div>
+        <p class="hint not-adm">이름 추가·삭제와 구절 바꾸기는 그룹 관리자만 할 수 있어요. 아이 이름이 없으면 관리자에게 말씀해 주세요.</p>
+        <div class="flex adm" style="margin-top:10px"><input id="newKid" placeholder="이름" style="flex:1"><button class="btn main" id="addKid">추가</button></div>
       </div>
       <div class="sec"><h3>진행 상황</h3><div id="progress" class="vl"></div></div>
+      <div class="sec"><h3>관리자</h3>
+        <div id="admNone" hidden><p class="hint">이 그룹은 아직 관리자가 없어요. 그룹을 만든 사람이 눌러 주세요.</p><button class="btn main" id="claimAdm">이 휴대폰을 관리자로 등록</button></div>
+        <div id="admYes" hidden><p class="hint">이 휴대폰이 관리자예요. 아래 관리자 코드를 카톡 "나에게 보내기"에 저장해 두세요. 휴대폰을 바꾸면 이 코드로 다시 관리자가 될 수 있어요. <b>다른 사람에게는 보내지 마세요.</b></p><div class="flex"><span class="code" id="admCode"></span><button class="btn" id="copyAdm">복사</button></div></div>
+        <div id="admNo" hidden><details><summary class="hint" style="cursor:pointer">관리자 코드가 있어요</summary><div class="flex" style="margin-top:8px"><input id="admIn" placeholder="관리자 코드" style="flex:1" autocomplete="off"><button class="btn" id="admBtn">확인</button></div></details></div>
+        <div class="hint" id="admMsg" aria-live="polite"></div>
+      </div>
       <div class="sec"><button class="btn" id="leaveGroup">이 휴대폰에서 그룹 빼기</button><p class="hint">그룹의 기록은 지워지지 않아요. 초대 링크로 다시 들어올 수 있어요.</p></div>
     </div>
     <div class="card">
       <h3 style="font-size:24px">암송 구절</h3>
-      <div class="flex"><label class="btn main">📖 구절 파일 넣기<input type="file" id="versesIn" hidden></label><button class="btn danger" id="clearVerses">🗑 구절 모두 지우기</button></div>
+      <div class="flex adm"><label class="btn main">📖 구절 파일 넣기<input type="file" id="versesIn" hidden></label><button class="btn danger" id="clearVerses">🗑 구절 모두 지우기</button></div>
       <div class="hint" id="versesMsg" aria-live="polite" style="margin:6px 0 10px">구절 파일을 한 번 넣으면 그룹 모두에게 보여요.</div>
       <div id="verseList" class="vl vscroll"></div>
-      <div class="sec">
+      <div class="sec adm">
         <h3 id="vfTitle">구절 하나 추가</h3>
         <div class="row">
           <input id="fRef" placeholder="장:절 (예: Mark 5:1)">
@@ -237,7 +245,7 @@ audio{width:100%;height:44px}
 </section>
 </div>
 </div>
-<script src="config.js?v=17"></script>
-<script type="module" src="app.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

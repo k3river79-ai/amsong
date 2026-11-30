@@ -27,6 +27,17 @@ if (CFG && CFG.apiKey) {
 let groups = ls.get('groups', []);          // [{code,name}]
 let cur = ls.get('curGroup', null);         // code
 let grp = { name: '', kids: [], verses: [] }, recs = [];
+let isAdm = false;
+const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('amsong:' + t))), b => b.toString(16).padStart(2, '0')).join('');
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+async function checkAdm() {
+  const key = ls.get('admin:' + cur, null);
+  isAdm = !!(grp.ownerHash && key && await sha(key) === grp.ownerHash);
+  document.body.classList.toggle('is-adm', isAdm);
+  $('#admNone').hidden = !!grp.ownerHash; $('#admYes').hidden = !isAdm; $('#admNo').hidden = !grp.ownerHash || isAdm;
+  if (isAdm) $('#admCode').textContent = key;
+  $('#gName').readOnly = !isAdm;
+}
 let recsLoaded = false;
 const st = { autoPicked: false, kid: null, verse: null, mode: 'full', hidden: new Set(), month: TODAY.slice(0, 7), sel: TODAY, status: 'practice', editV: null, delArm: null };
 let pending = null, mr = null, chunks = [], tick = null, t0 = 0, unsub = [];
@@ -53,11 +64,11 @@ function switchGroup(code) {
   unsub.push(onSnapshot(gRef(), s => {
     clearTimeout(t); if ($('#note').textContent.startsWith('기록을 불러오는')) note('');
     if (!s.exists()) { note('이 그룹 코드를 찾을 수 없어요. 코드를 다시 확인해 주세요.'); return; }
-    const d = s.data(); grp = { name: d.name || '', kids: d.kids || [], verses: d.verses || [] };
+    const d = s.data(); grp = { name: d.name || '', kids: d.kids || [], verses: d.verses || [], ownerHash: d.ownerHash || '' };
     const seen = new Set(); let dup = false;
     const fixed = grp.verses.map(v => { if (seen.has(v.id)) { dup = true; return { ...v, id: uid() }; } seen.add(v.id); return v; });
     if (dup) { grp.verses = fixed; saveGroup({ verses: fixed }); }
-    rememberGroup(cur, grp.name); renderGroupBar(); render();
+    rememberGroup(cur, grp.name); renderGroupBar(); checkAdm().then(render);
   }, e => { clearTimeout(t); note('그룹을 열 수 없어요. 코드를 확인해 주세요.'); }));
   unsub.push(onSnapshot(collection(db, 'groups', cur, 'recs'), s => {
     recs = s.docs.map(d => ({ id: d.id, ...d.data() })); recsLoaded = true; render();
@@ -66,7 +77,8 @@ function switchGroup(code) {
 }
 async function createGroup(name) {
   const code = newCode();
-  await setDoc(doc(db, 'groups', code), { name, kids: [], verses: [], created: Date.now() });
+  const key = newKey(); ls.set('admin:' + code, key);
+  await setDoc(doc(db, 'groups', code), { name, kids: [], verses: [], created: Date.now(), ownerHash: await sha(key) });
   rememberGroup(code, name); switchGroup(code);
   return code;
 }
@@ -275,38 +287,38 @@ $('#dayList').onclick = async e => {
 function renderSet() {
   $('#gName').value = grp.name || '';
   $('#gCode').textContent = cur || '';
-  $('#kidList').innerHTML = grp.kids.map(k => `<div class="vrow kr"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름"><div class="sw">${COLORS.map(c => `<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c === k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm === 'k' + k.id ? ' danger' : ''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm === 'k' + k.id ? '삭제?' : '✕'}</button></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>';
-  $('#verseList').innerHTML = grp.verses.map(v => `<div class="vrow"><div class="t"><b style="font:17px Jua,sans-serif">${esc(v.ref)}</b><small>${esc(v.text)}</small></div><div class="ticks">${grp.kids.slice(0, 8).map(k => `<i style="--c:${esc(k.color)}" class="${recs.some(r => r.kid === k.id && r.verse === v.id && r.status === 'pass') ? 'ok' : ''}"></i>`).join('')}</div><button class="btn" data-vedit="${esc(v.id)}">고치기</button></div>`).join('') || '<p class="hint">아직 구절이 없어요. 아래 "구절 파일 넣기"를 눌러 주세요.</p>';
+  $('#kidList').innerHTML = !isAdm ? (grp.kids.map(k => `<div class="vrow"><i style="width:14px;height:14px;border-radius:50%;background:${esc(k.color)};flex:none"></i><b style="font:17px Jua,sans-serif">${esc(k.name)}</b></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>') : grp.kids.map(k => `<div class="vrow kr"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름"><div class="sw">${COLORS.map(c => `<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c === k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm === 'k' + k.id ? ' danger' : ''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm === 'k' + k.id ? '삭제?' : '✕'}</button></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>';
+  $('#verseList').innerHTML = grp.verses.map(v => `<div class="vrow"><div class="t"><b style="font:17px Jua,sans-serif">${esc(v.ref)}</b><small>${esc(v.text)}</small></div><div class="ticks">${grp.kids.slice(0, 8).map(k => `<i style="--c:${esc(k.color)}" class="${recs.some(r => r.kid === k.id && r.verse === v.id && r.status === 'pass') ? 'ok' : ''}"></i>`).join('')}</div>${isAdm ? `<button class="btn" data-vedit="${esc(v.id)}">고치기</button>` : ''}</div>`).join('') || '<p class="hint">아직 구절이 없어요. 아래 "구절 파일 넣기"를 눌러 주세요.</p>';
   $('#progress').innerHTML = grp.kids.map(k => { const p = passCount(k.id), n = recs.filter(r => r.kid === k.id).length; return `<div class="stat" style="--c:${esc(k.color)}"><b>${esc(k.name)}</b> · 외운 구절 ${p}개 · 총 ${n}번 기록 · ${streak(k.id)}일 연속<div class="bar"><i style="width:${Math.round(p / (grp.verses.length || 1) * 100)}%"></i></div></div>`; }).join('');
   const ed = st.editV && verseById(st.editV);
   $('#vfTitle').textContent = ed ? '구절 고치기' : '구절 하나 추가'; $('#fCancel').hidden = $('#fDel').hidden = !ed;
 }
-$('#gName').onchange = e => { const n = e.target.value.trim(); if (n && n !== grp.name) saveGroup({ name: n }); };
+$('#gName').onchange = e => { if (!isAdm) return; const n = e.target.value.trim(); if (n && n !== grp.name) saveGroup({ name: n }); };
 $('#copyLink').onclick = async () => {
   const link = inviteLink(), text = `"${grp.name}" 마가복음 암송 일기에 초대해요! 아래 링크를 크롬으로 열어 주세요.\n${link}`;
   try { if (navigator.share) { await navigator.share({ title: '마가복음 암송 일기', text }); return; } } catch (e) { if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text); $('#linkMsg').textContent = '초대 링크를 복사했어요. 카톡에 붙여넣기 하세요.'; }
   catch (e) { $('#linkMsg').textContent = link; }
 };
-$('#addKid').onclick = () => { const n = $('#newKid').value.trim(); if (!n) return; const k = { id: uid(), name: n, color: COLORS[grp.kids.length % COLORS.length] }; $('#newKid').value = ''; saveGroup({ kids: arrayUnion(k) }); };
-$('#kidList').onchange = e => { const i = e.target.dataset.kname; if (!i) return; const n = e.target.value.trim(); const kids = grp.kids.map(k => k.id === i && n ? { ...k, name: n } : k); saveGroup({ kids }); };
-$('#kidList').onclick = e => {
+$('#addKid').onclick = () => { if (!isAdm) return; const n = $('#newKid').value.trim(); if (!n) return; const k = { id: uid(), name: n, color: COLORS[grp.kids.length % COLORS.length] }; $('#newKid').value = ''; saveGroup({ kids: arrayUnion(k) }); };
+$('#kidList').onchange = e => { if (!isAdm) return; const i = e.target.dataset.kname; if (!i) return; const n = e.target.value.trim(); const kids = grp.kids.map(k => k.id === i && n ? { ...k, name: n } : k); saveGroup({ kids }); };
+$('#kidList').onclick = e => { if (!isAdm) return;
   const c = e.target.closest('[data-kc]'); if (c) { const kids = grp.kids.map(k => k.id === c.dataset.kc ? { ...k, color: c.dataset.c } : k); saveGroup({ kids }); return; }
   const d = e.target.closest('[data-kdel]'); if (!d) return; const id = d.dataset.kdel;
   if (st.delArm !== 'k' + id) { st.delArm = 'k' + id; renderSet(); return; }
   st.delArm = null; saveGroup({ kids: grp.kids.filter(k => k.id !== id) });
 };
-$('#verseList').onclick = e => { const b = e.target.closest('[data-vedit]'); if (!b) return; const v = verseById(b.dataset.vedit); st.editV = v.id; $('#fRef').value = v.ref; $('#fText').value = v.text; $('#fMean').value = v.mean || ''; renderSet(); $('#fRef').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+$('#verseList').onclick = e => { if (!isAdm) return; const b = e.target.closest('[data-vedit]'); if (!b) return; const v = verseById(b.dataset.vedit); st.editV = v.id; $('#fRef').value = v.ref; $('#fText').value = v.text; $('#fMean').value = v.mean || ''; renderSet(); $('#fRef').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 function clearForm() { st.editV = null; st.delArm = null; $('#fRef').value = $('#fText').value = $('#fMean').value = ''; $('#fDel').textContent = '삭제'; renderSet(); }
 $('#fCancel').onclick = clearForm;
-$('#fSave').onclick = () => {
+$('#fSave').onclick = () => { if (!isAdm) return;
   const ref = $('#fRef').value.trim(), text = $('#fText').value.trim().replace(/\s+/g, ' '), mean = $('#fMean').value.trim();
   if (!ref || !text) return note('장:절과 영어 본문을 넣어 주세요.'); note('');
   const verses = st.editV ? grp.verses.map(v => v.id === st.editV ? { ...v, ref, text, mean } : v) : [...grp.verses, { id: uid(), ref, text, mean }];
   clearForm(); saveGroup({ verses });
 };
-$('#fDel').onclick = () => { if (st.delArm !== 'v') { st.delArm = 'v'; $('#fDel').textContent = '정말 삭제? 한 번 더'; return; } const id = st.editV; clearForm(); saveGroup({ verses: grp.verses.filter(v => v.id !== id) }); };
-$('#versesIn').onchange = async e => {
+$('#fDel').onclick = () => { if (!isAdm) return; if (st.delArm !== 'v') { st.delArm = 'v'; $('#fDel').textContent = '정말 삭제? 한 번 더'; return; } const id = st.editV; clearForm(); saveGroup({ verses: grp.verses.filter(v => v.id !== id) }); };
+$('#versesIn').onchange = async e => { if (!isAdm) return;
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; const m = $('#versesMsg');
   try {
     m.textContent = '파일 읽는 중… (' + f.name + ')';
@@ -338,13 +350,25 @@ $('#versesIn').onchange = async e => {
     m.textContent = ok ? `구절 ${add.length}개를 넣었어요. 그룹 모두에게 보여요.` : '구절을 저장하지 못했어요. 위에 나온 문구를 캡처해서 보내 주세요.';
   } catch (err) { m.textContent = '파일을 열지 못했어요. (' + (err.message || err) + ')'; }
 };
-$('#clearVerses').onclick = async () => {
+$('#clearVerses').onclick = async () => { if (!isAdm) return;
   const b = $('#clearVerses');
   if (st.delArm !== 'cv') { st.delArm = 'cv'; b.textContent = '정말 다 지울까요? 한 번 더 누르세요'; return; }
   st.delArm = null; b.textContent = '🗑 구절 모두 지우기';
   const ok = await saveGroup({ verses: [] });
   $('#versesMsg').textContent = ok ? '구절을 모두 지웠어요. 이제 구절 파일을 넣어 주세요. (녹음 기록은 그대로 있어요)' : '지우지 못했어요.';
 };
+$('#claimAdm').onclick = async () => {
+  if (grp.ownerHash) return checkAdm();
+  const key = newKey(); ls.set('admin:' + cur, key);
+  const ok = await saveGroup({ ownerHash: await sha(key) });
+  $('#admMsg').textContent = ok ? '이 휴대폰을 관리자로 등록했어요. 관리자 코드를 꼭 저장해 두세요.' : '등록하지 못했어요.';
+};
+$('#admBtn').onclick = async () => {
+  const key = $('#admIn').value.trim().toUpperCase();
+  if (key && grp.ownerHash && await sha(key) === grp.ownerHash) { ls.set('admin:' + cur, key); $('#admIn').value = ''; $('#admMsg').textContent = '관리자로 확인됐어요.'; await checkAdm(); render(); }
+  else $('#admMsg').textContent = '관리자 코드가 맞지 않아요.';
+};
+$('#copyAdm').onclick = async () => { try { await navigator.clipboard.writeText(ls.get('admin:' + cur, '')); $('#admMsg').textContent = '복사했어요. 카톡 "나에게 보내기"에 붙여넣어 저장하세요.'; } catch (e) { $('#admMsg').textContent = '코드를 길게 눌러 복사해 주세요.'; } };
 $('#leaveGroup').onclick = () => {
   if (st.delArm !== 'leave') { st.delArm = 'leave'; $('#leaveGroup').textContent = '정말 나갈까요? 한 번 더 누르세요'; return; }
   st.delArm = null; $('#leaveGroup').textContent = '이 휴대폰에서 그룹 빼기';
