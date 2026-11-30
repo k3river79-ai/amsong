@@ -146,7 +146,7 @@ $('#versePick').onchange = e => { st.verse = e.target.value; st.hidden.clear(); 
 $('#vText').onclick = e => { const w = e.target.closest('[data-i]'); if (!w) return; const i = +w.dataset.i; st.hidden.has(i) ? st.hidden.delete(i) : st.hidden.add(i); renderToday(); };
 $$('.modes [data-mode]').forEach(b => b.onclick = () => { st.mode = b.dataset.mode; st.hidden.clear(); renderToday(); });
 $('#statusPick').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; st.status = b.dataset.s; renderToday(); };
-let rate = ls.get('rate', 0.7);
+let rate = ls.get('rate', 0.7); if (rate < 0.7) rate = 0.7;
 const paintRate = () => $$('#rateBox [data-rate]').forEach(b => b.classList.toggle('on', +b.dataset.rate === rate));
 $('#rateBox').onclick = e => { const b = e.target.closest('[data-rate]'); if (!b) return; rate = +b.dataset.rate; ls.set('rate', rate); paintRate(); $('#listen').click(); };
 paintRate();
