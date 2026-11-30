@@ -27,7 +27,8 @@ if (CFG && CFG.apiKey) {
 let groups = ls.get('groups', []);          // [{code,name}]
 let cur = ls.get('curGroup', null);         // code
 let grp = { name: '', kids: [], verses: [] }, recs = [];
-const st = { kid: null, verse: null, mode: 'full', hidden: new Set(), month: TODAY.slice(0, 7), sel: TODAY, status: 'practice', editV: null, delArm: null };
+let recsLoaded = false;
+const st = { autoPicked: false, kid: null, verse: null, mode: 'full', hidden: new Set(), month: TODAY.slice(0, 7), sel: TODAY, status: 'practice', editV: null, delArm: null };
 let pending = null, mr = null, chunks = [], tick = null, t0 = 0, unsub = [];
 const kidById = id => grp.kids.find(k => k.id === id);
 const verseById = id => grp.verses.find(v => v.id === id);
@@ -59,7 +60,7 @@ function switchGroup(code) {
     rememberGroup(cur, grp.name); renderGroupBar(); render();
   }, e => { clearTimeout(t); note('그룹을 열 수 없어요. 코드를 확인해 주세요.'); }));
   unsub.push(onSnapshot(collection(db, 'groups', cur, 'recs'), s => {
-    recs = s.docs.map(d => ({ id: d.id, ...d.data() })); render();
+    recs = s.docs.map(d => ({ id: d.id, ...d.data() })); recsLoaded = true; render();
   }, () => { }));
   renderGroupBar(); render();
 }
@@ -111,8 +112,16 @@ function openTab(name) {
 $$('.tabs button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 
 /* ---------- today ---------- */
+function nextFor(kid) {
+  const vs = grp.verses; if (!vs.length) return null;
+  const passed = new Set(recs.filter(r => r.kid === kid && r.status === 'pass').map(r => r.verse));
+  let last = -1; vs.forEach((v, i) => { if (passed.has(v.id)) last = i; });
+  let i = last + 1; while (i < vs.length && passed.has(vs[i].id)) i++;
+  return vs[Math.min(i, vs.length - 1)].id;
+}
 function renderToday() {
   if (!kidById(st.kid)) st.kid = grp.kids[0]?.id || null;
+  if (!st.autoPicked && recsLoaded && st.kid && grp.verses.length) { st.verse = nextFor(st.kid); st.autoPicked = true; }
   if (!verseById(st.verse)) st.verse = grp.verses[0]?.id || null;
   $('#kidPick').innerHTML = grp.kids.length ? grp.kids.map(k => `<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id === st.kid}">${esc(k.name)}</button>`).join('') : '<span class="hint">"구절·설정" 탭에서 이름을 먼저 추가해 주세요.</span>';
   if (!grp.verses.length) { $('#chapPick').innerHTML = '<option>장</option>'; $('#versePick').innerHTML = '<option>구절이 아직 없어요</option>'; $('#vRef').textContent = ''; $('#vText').innerHTML = '<span style="font-size:18px;font-weight:600">"구절·설정" 탭에서 구절 파일을 넣어 주세요.</span>'; $('#vMean').textContent = ''; return; }
@@ -140,7 +149,7 @@ function moveVerse(n) { const i = grp.verses.findIndex(v => v.id === st.verse); 
 let showMean = ls.get('showMean', true);
 $('#meanBtn').onclick = () => { showMean = !showMean; ls.set('showMean', showMean); renderToday(); };
 $('#prevV').onclick = () => moveVerse(-1); $('#nextV').onclick = () => moveVerse(1);
-$('#kidPick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kid = b.dataset.k; remember(); renderToday(); };
+$('#kidPick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kid = b.dataset.k; if (recsLoaded) st.verse = nextFor(st.kid); st.hidden.clear(); remember(); renderToday(); };
 $('#chapPick').onchange = e => { const v = grp.verses.find(x => chapOf(x) === e.target.value); if (v) { st.verse = v.id; st.hidden.clear(); remember(); renderToday(); } };
 $('#versePick').onchange = e => { st.verse = e.target.value; st.hidden.clear(); remember(); renderToday(); };
 $('#vText').onclick = e => { const w = e.target.closest('[data-i]'); if (!w) return; const i = +w.dataset.i; st.hidden.has(i) ? st.hidden.delete(i) : st.hidden.add(i); renderToday(); };
@@ -207,7 +216,8 @@ $('#saveBtn').onclick = async () => {
       hasAudio = true;
     }
     await setDoc(doc(db, 'groups', cur, 'recs', id), { kid: st.kid, verse: st.verse, ref: v.ref, status: st.status, date: $('#recDate').value || TODAY, memo: $('#memo').value.trim(), hasAudio, ts: Date.now() });
-    msg.textContent = st.status === 'pass' ? `⭐ ${k.name} — ${v.ref} 통과! 달력에 별이 붙었어요.` : `${k.name}의 기록을 저장했어요.`;
+    msg.textContent = st.status === 'pass' ? `⭐ ${k.name} — ${v.ref} 통과! 다음 구절로 넘어갔어요.` : `${k.name}의 기록을 저장했어요.`;
+    if (st.status === 'pass') { const i = grp.verses.findIndex(x => x.id === st.verse); if (i >= 0 && i < grp.verses.length - 1) { st.verse = grp.verses[i + 1].id; st.hidden.clear(); remember(); } st.status = 'practice'; renderToday(); }
     $('#memo').value = ''; pending = null; $('#pAudio').hidden = true; $('#pAudio').removeAttribute('src'); $('#noAudio').textContent = '녹음을 하면 여기서 들어볼 수 있어요. 녹음 없이 기록만 남겨도 돼요.'; $('#recLabel').textContent = '눌러서 녹음하기';
   } catch (e) { msg.textContent = '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
   finally { btn.disabled = false; }
