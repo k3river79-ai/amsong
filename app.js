@@ -302,6 +302,14 @@ $('#versesIn').onchange = async e => {
     m.textContent = '파일 읽는 중… (' + f.name + ')';
     let d; try { d = JSON.parse(await f.text()); } catch (e) { m.textContent = '이 파일은 구절 파일이 아니에요. (' + f.name + ')'; return; }
     if (!Array.isArray(d.verses)) { m.textContent = '이 파일에는 구절이 없어요. (' + f.name + ')'; return; }
+    if (d.updateMean) {
+      const byRef = {}; d.verses.forEach(v => { if (v.ref) byRef[v.ref] = v.mean || ''; });
+      let n = 0; const verses = grp.verses.map(v => { if (byRef[v.ref] !== undefined) { n++; return { ...v, mean: byRef[v.ref] }; } return v; });
+      m.textContent = '바꾸는 중…';
+      const ok = await saveGroup({ verses });
+      m.textContent = ok ? `한글 번역 ${n}절을 바꿨어요. 그룹 모두에게 보여요.` : '저장하지 못했어요.';
+      return;
+    }
     if (d.replace) {
       // 한 절씩 나뉜 새 목록으로 바꾸기: 같은 절(또는 묶음의 첫 절)의 기존 번호를 이어받아 별·기록을 유지
       const byStart = {}; grp.verses.forEach(v => { const m = /^(.*\d+:\d+)/.exec(v.ref || ''); if (m && !byStart[m[1]]) byStart[m[1]] = v.id; });
