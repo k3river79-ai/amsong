@@ -17,7 +17,7 @@ a{margin-top:10px;background:#fff;color:#0f5257;padding:12px 22px;border-radius:
 <h1>여의재 如意齋</h1>
 <p>하나님의 뜻을 담은 집</p>
 <a id="go" href="https://claude.ai/artifact/5JukdMzhru7fkc7rgT7Jgr">들어가기</a>
-<p id="guide" style="max-width:300px;text-align:center;font-size:14px;line-height:1.6;margin-top:18px">홈 화면에 두려면 지금 이 화면에서<br>크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>를 눌러 주세요.</p>
+<p id="guide" style="max-width:300px;text-align:center;font-size:14px;line-height:1.6;margin-top:18px">홈 화면에 두려면 지금 이 화면에서<br>브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요.</p>
 <script>
 // 홈 화면 아이콘으로 열면 언제나 바로 여의재 앱으로 넘어가요.
 // 크롬에서 주소로 열면 이 화면에 머물러서 홈 화면에 추가할 수 있어요.
@@ -27,6 +27,9 @@ if(isApp){
   go();
   addEventListener('pageshow',e=>{if(e.persisted)go()});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()});
+}else{
+  // 주소만 살짝 바꿔 둬요. 이 상태로 홈 화면에 추가하면, 그 아이콘은 바로 여의재로 들어가요.
+  history.replaceState(null,'','./?app=1');
 }
 </script>
 </body></html>
