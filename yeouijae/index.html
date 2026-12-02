@@ -17,8 +17,10 @@ a{margin-top:10px;background:#fff;color:#0f5257;padding:12px 22px;border-radius:
 <h1>여의재 如意齋</h1>
 <p>하나님의 뜻을 담은 집</p>
 <a id="go" href="https://claude.ai/artifact/5JukdMzhru7fkc7rgT7Jgr">들어가기</a>
+<p id="guide" style="max-width:300px;text-align:center;font-size:14px;line-height:1.6;margin-top:18px">홈 화면에 두려면 지금 이 화면에서<br>크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 눌러 주세요.</p>
 <script>
-// 홈 화면 아이콘으로 열면 바로 여의재 앱으로 넘어가요.
-setTimeout(()=>location.replace(document.getElementById('go').href),600);
+// 홈 화면 아이콘으로 열었을 때만 바로 여의재 앱으로 넘어가요.
+const app=new URLSearchParams(location.search).has('app')||matchMedia('(display-mode: standalone)').matches;
+if(app){document.getElementById('guide').hidden=true;setTimeout(()=>location.replace(document.getElementById('go').href),400);}
 </script>
 </body></html>
