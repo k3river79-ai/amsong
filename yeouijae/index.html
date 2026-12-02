@@ -19,9 +19,15 @@ a{margin-top:10px;background:#fff;color:#0f5257;padding:12px 22px;border-radius:
 <a id="go" href="https://claude.ai/artifact/5JukdMzhru7fkc7rgT7Jgr">들어가기</a>
 <p id="guide" style="max-width:300px;text-align:center;font-size:14px;line-height:1.6;margin-top:18px">홈 화면에 두려면 지금 이 화면에서<br>크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>를 눌러 주세요.</p>
 <script>
-// 새로 열면(홈 화면 아이콘·링크) 바로 여의재 앱으로 넘어가요.
-// 뒤로가기나 새로고침으로 돌아왔을 때만 이 화면에 머물러서 홈 화면에 추가할 수 있어요.
+// 홈 화면 아이콘으로 열면 언제나 바로 여의재 앱으로 넘어가요.
+// 크롬에서 주소로 열었다가 뒤로가기로 돌아왔을 때만 이 화면에 머물러요(홈 화면에 추가할 때).
+const go=()=>{location.href=document.getElementById('go').href};
+const isApp=new URLSearchParams(location.search).has('app')||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches;
 const nav=(performance.getEntriesByType('navigation')[0]||{}).type||'navigate';
-if(nav==='navigate'){setTimeout(()=>{location.href=document.getElementById('go').href},300);}
+if(isApp){
+  go();
+  addEventListener('pageshow',e=>{if(e.persisted)go()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')go()});
+}else if(nav==='navigate'){setTimeout(go,300)}
 </script>
 </body></html>
