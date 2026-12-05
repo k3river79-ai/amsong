@@ -28,9 +28,14 @@ let groups = ls.get('groups', []);          // [{code,name}]
 let cur = ls.get('curGroup', null);         // code
 let grp = { name: '', kids: [], verses: [] }, recs = [];
 let isAdm = false;
+let devKey = ls.get('devKey', null); if (!devKey) { devKey = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join(''); ls.set('devKey', devKey); }
+let myHash = '';
+const mine = k => !!k && (isAdm || (!!k.devHash && k.devHash === myHash));
+const canKid = id => mine(grp.kids.find(k => k.id === id));
 const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('amsong:' + t))), b => b.toString(16).padStart(2, '0')).join('');
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 async function checkAdm() {
+  if (!myHash) myHash = await sha('dev:' + devKey);
   const key = ls.get('admin:' + cur, null);
   isAdm = !!(grp.ownerHash && key && await sha(key) === grp.ownerHash);
   document.body.classList.toggle('is-adm', isAdm);
@@ -132,10 +137,15 @@ function nextFor(kid) {
   return vs[Math.min(i, vs.length - 1)].id;
 }
 function renderToday() {
-  if (!kidById(st.kid)) st.kid = grp.kids[0]?.id || null;
+  if (typeof stopWords === 'function' && $('#wordBtn') && $('#wordBtn').textContent.startsWith('⏹') && renderToday._v !== st.verse) stopWords();
+  renderToday._v = st.verse;
+  if (!kidById(st.kid) || (!st.kidTouched && !mine(kidById(st.kid)) && grp.kids.some(k => mine(k)))) st.kid = (grp.kids.find(k => mine(k)) || grp.kids[0])?.id || null;
   if (!st.autoPicked && recsLoaded && st.kid && grp.verses.length) { st.verse = nextFor(st.kid); st.autoPicked = true; }
   if (!verseById(st.verse)) st.verse = grp.verses[0]?.id || null;
-  $('#kidPick').innerHTML = grp.kids.length ? grp.kids.map(k => `<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id === st.kid}">${esc(k.name)}</button>`).join('') : '<span class="hint">"구절·설정" 탭에서 이름을 먼저 추가해 주세요.</span>';
+  $('#kidPick').innerHTML = grp.kids.length ? grp.kids.map(k => `<button class="kid" style="--c:${esc(k.color)}" data-k="${esc(k.id)}" aria-pressed="${k.id === st.kid}">${esc(k.name)}${mine(k) && !isAdm ? ' ✏️' : ''}</button>`).join('') : '<span class="hint">"구절·설정" 탭에서 우리 아이 이름을 먼저 추가해 주세요.</span>';
+  const ro = !!st.kid && !canKid(st.kid);
+  $('#micBtn').disabled = ro; $('#saveBtn').disabled = ro; $('#micBtn').style.opacity = ro ? .4 : '';
+  $('#roHint').hidden = !ro; if (ro) $('#roHint').textContent = `${kidById(st.kid)?.name || ''}의 진도는 볼 수만 있어요. 우리 아이(✏️)를 고르면 녹음할 수 있어요.`;
   if (!grp.verses.length) { $('#chapPick').innerHTML = '<option>장</option>'; $('#versePick').innerHTML = '<option>구절이 아직 없어요</option>'; $('#vRef').textContent = ''; $('#vText').innerHTML = '<span style="font-size:18px;font-weight:600">"구절·설정" 탭에서 구절 파일을 넣어 주세요.</span>'; $('#vMean').textContent = ''; return; }
   const passed = new Set(recs.filter(r => r.kid === st.kid && r.status === 'pass').map(r => r.verse));
   const have = new Set(grp.verses.map(chapOf));
@@ -161,7 +171,7 @@ function moveVerse(n) { const i = grp.verses.findIndex(v => v.id === st.verse); 
 let showMean = ls.get('showMean', true);
 $('#meanBtn').onclick = () => { showMean = !showMean; ls.set('showMean', showMean); renderToday(); };
 $('#prevV').onclick = () => moveVerse(-1); $('#nextV').onclick = () => moveVerse(1);
-$('#kidPick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kid = b.dataset.k; if (recsLoaded) st.verse = nextFor(st.kid); st.hidden.clear(); remember(); renderToday(); };
+$('#kidPick').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; st.kid = b.dataset.k; st.kidTouched = true; if (recsLoaded) st.verse = nextFor(st.kid); st.hidden.clear(); remember(); renderToday(); };
 $('#chapPick').onchange = e => { const v = grp.verses.find(x => chapOf(x) === e.target.value); if (v) { st.verse = v.id; st.hidden.clear(); remember(); renderToday(); } };
 $('#versePick').onchange = e => { st.verse = e.target.value; st.hidden.clear(); remember(); renderToday(); };
 $('#vText').onclick = e => { const w = e.target.closest('[data-i]'); if (!w) return; const i = +w.dataset.i; st.hidden.has(i) ? st.hidden.delete(i) : st.hidden.add(i); renderToday(); };
@@ -172,6 +182,26 @@ const paintRate = () => $$('#rateBox [data-rate]').forEach(b => b.classList.togg
 $('#rateBox').onclick = e => { const b = e.target.closest('[data-rate]'); if (!b) return; rate = +b.dataset.rate; ls.set('rate', rate); paintRate(); $('#listen').click(); };
 paintRate();
 const inApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+let wordRun = 0;
+const stopWords = () => { wordRun++; if (window.speechSynthesis) speechSynthesis.cancel(); $$('#vText .w.say').forEach(x => x.classList.remove('say')); $('#wordBtn').textContent = '🔤 한 단어씩'; };
+$('#wordBtn').onclick = () => {
+  if ($('#wordBtn').textContent.startsWith('⏹')) return stopWords();
+  const v = verseById(st.verse); if (!v || !window.speechSynthesis) return note('이 휴대폰에서는 듣기 기능을 쓸 수 없어요.');
+  stopWords(); const run = ++wordRun; pickVoice();
+  const words = v.text.split(/\s+/).filter(Boolean); $('#wordBtn').textContent = '⏹ 멈추기';
+  let i = 0;
+  const next = () => {
+    if (run !== wordRun) return;
+    $$('#vText .w.say').forEach(x => x.classList.remove('say'));
+    if (i >= words.length) { $('#wordBtn').textContent = '🔤 한 단어씩'; return; }
+    const el = $(`#vText .w[data-i="${i}"]`); if (el) { el.classList.add('say'); el.scrollIntoView({ block: 'nearest' }); }
+    const w = words[i].replace(/[^A-Za-z0-9'’\-]/g, '') || words[i];
+    const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = Math.min(rate, .85); if (enVoice) u.voice = enVoice;
+    u.onend = u.onerror = () => { i++; setTimeout(next, 450); };
+    speechSynthesis.speak(u);
+  };
+  speechSynthesis.cancel(); next();
+};
 let enVoice = null;
 const pickVoice = () => { const vs = window.speechSynthesis ? speechSynthesis.getVoices() : []; enVoice = vs.find(x => /^en(-|_)US/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang)) || null; };
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
@@ -198,6 +228,7 @@ function setPending(blob) {
 const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + pad(s % 60); };
 $('#micBtn').onclick = async () => {
   if (mr && mr.state === 'recording') { mr.stop(); return; }
+  if (st.kid && !canKid(st.kid)) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { $('#recHint').textContent = '이 브라우저에서는 녹음이 안 돼요. 크롬으로 열어 주세요.'; return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -217,6 +248,7 @@ $('#saveBtn').onclick = async () => {
   const msg = $('#saveMsg');
   if (!db || !cur) { msg.textContent = '먼저 그룹에 들어가 주세요.'; return; }
   if (!st.kid || !st.verse) { msg.textContent = '이름과 구절을 먼저 골라 주세요.'; return; }
+  if (!canKid(st.kid)) { msg.textContent = '다른 아이의 기록은 저장할 수 없어요.'; return; }
   const v = verseById(st.verse), k = kidById(st.kid), id = uid();
   const btn = $('#saveBtn'); btn.disabled = true; msg.textContent = '저장하는 중…';
   try {
@@ -261,7 +293,7 @@ function renderCal() {
     <div class="flex"><b>${esc(k.name)}</b><span>${esc(r.ref)}</span><span class="tag${r.status === 'pass' ? ' pass' : ''}">${esc(SLABEL[r.status] || r.status)}</span></div>
     ${r.hasAudio ? `<div class="aslot" data-a="${esc(r.id)}"><button class="btn" data-play="${esc(r.id)}">▶ 녹음 듣기</button></div>` : ''}
     ${r.memo ? `<div class="hint">${esc(r.memo)}</div>` : ''}
-    <div><button class="btn${st.delArm === r.id ? ' danger' : ''}" data-del="${esc(r.id)}" style="min-height:36px;font-size:14px">${st.delArm === r.id ? '정말 지울까요? 한 번 더 누르세요' : '기록 지우기'}</button></div></div>`; }).join('') : '<p class="hint">이 날은 기록이 없어요. "오늘 암송" 탭에서 날짜를 바꾸면 지난 날 기록도 남길 수 있어요.</p>';
+    ${!canKid(r.kid) ? '' : `<div><button class="btn${st.delArm === r.id ? ' danger' : ''}" data-del="${esc(r.id)}" style="min-height:36px;font-size:14px">${st.delArm === r.id ? '정말 지울까요? 한 번 더 누르세요' : '기록 지우기'}</button></div>`}</div>`; }).join('') : '<p class="hint">이 날은 기록이 없어요. "오늘 암송" 탭에서 날짜를 바꾸면 지난 날 기록도 남길 수 있어요.</p>';
 }
 $('#cal').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; st.sel = b.dataset.d; st.delArm = null; renderCal(); };
 $('#prevM').onclick = () => shiftM(-1); $('#nextM').onclick = () => shiftM(1);
@@ -279,7 +311,7 @@ $('#dayList').onclick = async e => {
   }
   const b = e.target.closest('[data-del]'); if (!b) return; const id = b.dataset.del;
   if (st.delArm !== id) { st.delArm = id; renderCal(); return; }
-  st.delArm = null; const r = recs.find(x => x.id === id);
+  st.delArm = null; const r = recs.find(x => x.id === id); if (!r || !canKid(r.kid)) return;
   try { await deleteDoc(doc(db, 'groups', cur, 'recs', id)); if (r?.hasAudio) await deleteDoc(doc(db, 'groups', cur, 'audio', id)); } catch (err) { note('지우지 못했어요.'); }
 };
 
@@ -287,7 +319,9 @@ $('#dayList').onclick = async e => {
 function renderSet() {
   $('#gName').value = grp.name || '';
   $('#gCode').textContent = cur || '';
-  $('#kidList').innerHTML = !isAdm ? (grp.kids.map(k => `<div class="vrow"><i style="width:14px;height:14px;border-radius:50%;background:${esc(k.color)};flex:none"></i><b style="font:17px Jua,sans-serif">${esc(k.name)}</b></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>') : grp.kids.map(k => `<div class="vrow kr"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름"><div class="sw">${COLORS.map(c => `<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c === k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm === 'k' + k.id ? ' danger' : ''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm === 'k' + k.id ? '삭제?' : '✕'}</button></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>';
+  $('#kidList').innerHTML = grp.kids.map(k => !mine(k) ? `<div class="vrow"><i style="width:14px;height:14px;border-radius:50%;background:${esc(k.color)};flex:none"></i><b style="font:17px Jua,sans-serif">${esc(k.name)}</b><span class="hint" style="margin-left:auto">보기만</span></div>` : `<div class="vrow kr"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름"><div class="sw">${COLORS.map(c => `<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c === k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm === 'k' + k.id ? ' danger' : ''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm === 'k' + k.id ? '삭제?' : '✕'}</button></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>';
+  $('#devCode').textContent = devKey;
+  if (false) $('#kidList').innerHTML = !isAdm ? (grp.kids.map(k => `<div class="vrow"><i style="width:14px;height:14px;border-radius:50%;background:${esc(k.color)};flex:none"></i><b style="font:17px Jua,sans-serif">${esc(k.name)}</b></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>') : grp.kids.map(k => `<div class="vrow kr"><input value="${esc(k.name)}" data-kname="${esc(k.id)}" aria-label="이름"><div class="sw">${COLORS.map(c => `<button style="background:${c}" data-kc="${esc(k.id)}" data-c="${c}" aria-pressed="${c === k.color}" aria-label="색"></button>`).join('')}</div><button class="btn${st.delArm === 'k' + k.id ? ' danger' : ''}" data-kdel="${esc(k.id)}" aria-label="삭제">${st.delArm === 'k' + k.id ? '삭제?' : '✕'}</button></div>`).join('') || '<p class="hint">아직 아무도 없어요.</p>';
   $('#verseList').innerHTML = grp.verses.map(v => `<div class="vrow"><div class="t"><b style="font:17px Jua,sans-serif">${esc(v.ref)}</b><small>${esc(v.text)}</small></div><div class="ticks">${grp.kids.slice(0, 8).map(k => `<i style="--c:${esc(k.color)}" class="${recs.some(r => r.kid === k.id && r.verse === v.id && r.status === 'pass') ? 'ok' : ''}"></i>`).join('')}</div>${isAdm ? `<button class="btn" data-vedit="${esc(v.id)}">고치기</button>` : ''}</div>`).join('') || '<p class="hint">아직 구절이 없어요. 아래 "구절 파일 넣기"를 눌러 주세요.</p>';
   $('#progress').innerHTML = grp.kids.map(k => { const p = passCount(k.id), n = recs.filter(r => r.kid === k.id).length; return `<div class="stat" style="--c:${esc(k.color)}"><b>${esc(k.name)}</b> · 외운 구절 ${p}개 · 총 ${n}번 기록 · ${streak(k.id)}일 연속<div class="bar"><i style="width:${Math.round(p / (grp.verses.length || 1) * 100)}%"></i></div></div>`; }).join('');
   const ed = st.editV && verseById(st.editV);
@@ -300,11 +334,11 @@ $('#copyLink').onclick = async () => {
   try { await navigator.clipboard.writeText(text); $('#linkMsg').textContent = '초대 링크를 복사했어요. 카톡에 붙여넣기 하세요.'; }
   catch (e) { $('#linkMsg').textContent = link; }
 };
-$('#addKid').onclick = () => { if (!isAdm) return; const n = $('#newKid').value.trim(); if (!n) return; const k = { id: uid(), name: n, color: COLORS[grp.kids.length % COLORS.length] }; $('#newKid').value = ''; saveGroup({ kids: arrayUnion(k) }); };
-$('#kidList').onchange = e => { if (!isAdm) return; const i = e.target.dataset.kname; if (!i) return; const n = e.target.value.trim(); const kids = grp.kids.map(k => k.id === i && n ? { ...k, name: n } : k); saveGroup({ kids }); };
-$('#kidList').onclick = e => { if (!isAdm) return;
-  const c = e.target.closest('[data-kc]'); if (c) { const kids = grp.kids.map(k => k.id === c.dataset.kc ? { ...k, color: c.dataset.c } : k); saveGroup({ kids }); return; }
-  const d = e.target.closest('[data-kdel]'); if (!d) return; const id = d.dataset.kdel;
+$('#addKid').onclick = () => { const n = $('#newKid').value.trim(); if (!n) return; const k = { id: uid(), name: n, color: COLORS[grp.kids.length % COLORS.length], devHash: myHash }; st.kid = k.id; remember(); $('#newKid').value = ''; saveGroup({ kids: arrayUnion(k) }); };
+$('#kidList').onchange = e => { const i = e.target.dataset.kname; if (!i || !canKid(i)) return; const n = e.target.value.trim(); const kids = grp.kids.map(k => k.id === i && n ? { ...k, name: n } : k); saveGroup({ kids }); };
+$('#kidList').onclick = e => {
+  const c = e.target.closest('[data-kc]'); if (c) { if (!canKid(c.dataset.kc)) return; const kids = grp.kids.map(k => k.id === c.dataset.kc ? { ...k, color: c.dataset.c } : k); saveGroup({ kids }); return; }
+  const d = e.target.closest('[data-kdel]'); if (!d) return; const id = d.dataset.kdel; if (!canKid(id)) return;
   if (st.delArm !== 'k' + id) { st.delArm = 'k' + id; renderSet(); return; }
   st.delArm = null; saveGroup({ kids: grp.kids.filter(k => k.id !== id) });
 };
@@ -369,6 +403,8 @@ $('#admBtn').onclick = async () => {
   else $('#admMsg').textContent = '관리자 코드가 맞지 않아요.';
 };
 $('#copyAdm').onclick = async () => { try { await navigator.clipboard.writeText(ls.get('admin:' + cur, '')); $('#admMsg').textContent = '복사했어요. 카톡 "나에게 보내기"에 붙여넣어 저장하세요.'; } catch (e) { $('#admMsg').textContent = '코드를 길게 눌러 복사해 주세요.'; } };
+$('#copyDev').onclick = async () => { try { await navigator.clipboard.writeText(devKey); $('#devMsg').textContent = '복사했어요. 카톡 "나에게 보내기"에 저장해 두세요.'; } catch (e) { $('#devMsg').textContent = '코드를 길게 눌러 복사해 주세요.'; } };
+$('#devBtn').onclick = async () => { const k = $('#devIn').value.trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(k)) { $('#devMsg').textContent = '6자리 코드를 넣어 주세요.'; return; } devKey = k; ls.set('devKey', k); myHash = await sha('dev:' + k); $('#devIn').value = ''; $('#devMsg').textContent = '예전 휴대폰의 아이를 이 휴대폰에서도 쓸 수 있어요.'; render(); };
 $('#leaveGroup').onclick = () => {
   if (st.delArm !== 'leave') { st.delArm = 'leave'; $('#leaveGroup').textContent = '정말 나갈까요? 한 번 더 누르세요'; return; }
   st.delArm = null; $('#leaveGroup').textContent = '이 휴대폰에서 그룹 빼기';
